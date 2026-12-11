@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moccky Studio — Multi-Book Mockup Studio</title>
+  <link rel="icon" type="image/png" href="favicon2.svg" />
+  <!-- Google Fonts: Comfortaa, Inter & JetBrains Mono -->
+   
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Comfortaa', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0d0f12',
+              900: '#15181e',
+              850: '#191d24',
+              800: '#1f242d',
+              700: '#2b313d',
+            },
+            gold: {
+              400: '#e5c453',
+              500: '#d4af37',
+              600: '#b59224',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom Studio Styles -->
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0d0f12;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-brand {
+      font-family: 'Comfortaa', sans-serif;
+    }
+
+    /* Custom Scrollbars for Inspector */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1014;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #282c38;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #eab308;
+    }
+
+    /* Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      background: #282c38;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #d4af37;
+      border: 2px solid #15181e;
+      margin-top: -4.5px;
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #f5d061;
+    }
+
+    /* Color Input Styling */
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid #3f4454;
+      border-radius: 8px;
+    }
+
+    /* Numeric Inputs */
+    input[type="number"] {
+      user-select: text;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+    }
+
+    /* Glassmorphism panels */
+    .studio-glass {
+      background: rgba(21, 24, 30, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Checkerboard preview for transparent PNG export option */
+    .checker-bg {
+      background-image: linear-gradient(45deg, #1c1f28 25%, transparent 25%),
+                        linear-gradient(-45deg, #1c1f28 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #1c1f28 75%),
+                        linear-gradient(-45deg, transparent 75%, #1c1f28 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+  </style>
+
+  <!-- Three.js Import Map (v0.170.0) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-obsidian-950 text-gray-100">
+
+  <!-- Full-Viewport 3D WebGL Canvas Container -->
+  <div id="canvas-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- Floating Top Studio Bar -->
+  <header class="fixed top-3 left-3 right-3 md:right-[396px] z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    
+    <!-- Brand & Book Count Pill -->
+    <div class="studio-glass pointer-events-auto rounded-2xl px-3.5 py-2 flex items-center gap-3 shadow-2xl">
+      <div class="flex items-center gap-2">
+        <div class="leading-tight">
+          <div class="text-xs font-brand font-bold tracking-wider text-white flex items-center gap-1.5">
+            MOCCKY-Studio <span class="text-[10px] font-sans px-1.5 py-0.5 rounded-md bg-gold-500/15 text-gold-400 border border-gold-500/30">3D</span>
+          </div>
+          <div id="book-counter-badge" class="text-[10px] text-gray-400 font-mono">Books: 1 / 10</div>
+        </div>
+      </div>
+
+      <div class="h-5 w-px bg-white/10"></div>
+
+      <!-- Quick Add Book Button -->
+      <button id="btn-top-add-book" title="Add New Book (Max 10)" class="px-2.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 active:scale-95 text-obsidian-950 font-bold text-xs flex items-center gap-1.5 transition shadow-lg shadow-gold-500/20">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        <span>Add Book</span>
+      </button>
+    </div>
+
+    <!-- Transform Gizmo Toolbar -->
+    <div class="studio-glass pointer-events-auto rounded-2xl p-1.5 flex items-center gap-1 shadow-2xl">
+      <button data-gizmo-mode="translate" class="gizmo-btn active px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-gold-500/20 text-gold-400 border border-gold-500/40 transition" title="Move / Translate (W)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12M3 12h18"/></svg>
+        <span class="hidden sm:inline">Move</span>
+        <kbd class="text-[9px] opacity-60 font-mono">W</kbd>
+      </button>
+      <button data-gizmo-mode="rotate" class="gizmo-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:bg-white/5 border border-transparent transition" title="Rotate (E)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span class="hidden sm:inline">Rotate</span>
+        <kbd class="text-[9px] opacity-60 font-mono">E</kbd>
+      </button>
+      <button data-gizmo-mode="scale" class="gizmo-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:bg-white/5 border border-transparent transition" title="Scale (R)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+        <span class="hidden sm:inline">Scale</span>
+        <kbd class="text-[9px] opacity-60 font-mono">R</kbd>
+      </button>
+
+      <div class="h-5 w-px bg-white/10 mx-0.5"></div>
+
+      <!-- Local / World Toggle -->
+      <button id="btn-gizmo-space" class="px-2.5 py-1.5 rounded-xl text-xs font-mono text-gray-300 hover:bg-white/5 border border-white/10 transition" title="Toggle Local / World Space (Q)">
+        Local
+      </button>
+
+      <!-- Snap Toggle -->
+      <button id="btn-gizmo-snap" class="px-2.5 py-1.5 rounded-xl text-xs font-mono text-gray-400 hover:bg-white/5 border border-transparent transition" title="Toggle Grid & Angle Snap (S)">
+        Snap: Off
+      </button>
+
+      <div class="h-5 w-px bg-white/10 mx-0.5"></div>
+
+      <!-- Quick Physics & Shadows Toggles -->
+      <button id="btn-top-collision" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-gold-500/15 text-gold-400 border border-gold-500/35 transition" title="Toggle 3D OBB Book Collision">
+        Collision: On
+      </button>
+      <button id="btn-top-floor-stop" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-gold-500/15 text-gold-400 border border-gold-500/35 hidden xl:inline-flex transition" title="Prevent Books Sinking Below Floor">
+        Floor: On
+      </button>
+      <button id="btn-top-shadows" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-gold-500/15 text-gold-400 border border-gold-500/35 transition" title="Toggle Real-Time Studio Shadows">
+        Shadows: On
+      </button>
+    </div>
+
+    <!-- Right Actions: Export & Inspector Toggle -->
+    <div class="studio-glass pointer-events-auto rounded-2xl p-1.5 flex items-center gap-1.5 shadow-2xl">
+      <button id="btn-open-export" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs flex items-center gap-1.5 border border-white/10 transition">
+        <svg class="w-3.5 h-3.5 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+        <span>Export PNG</span>
+      </button>
+
+      <button id="btn-toggle-drawer" class="p-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-white/10 transition" title="Toggle Inspector Panel">
+        <svg id="icon-drawer-toggle" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Bottom-Left Quick Scene Presets -->
+  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-24px)] md:max-w-[calc(100vw-410px)]">
+    <div class="studio-glass pointer-events-auto rounded-2xl p-2 flex items-center gap-1.5 overflow-x-auto shadow-2xl">
+      <span class="text-[10px] uppercase tracking-wider text-gold-400 font-bold px-2 shrink-0">Poses:</span>
+      <button data-pose="single" class="pose-btn px-2.5 py-1 rounded-xl text-xs bg-white/5 hover:bg-gold-500/20 hover:text-gold-400 border border-white/5 transition shrink-0">Single Hero</button>
+      <button data-pose="stack3" class="pose-btn px-2.5 py-1 rounded-xl text-xs bg-white/5 hover:bg-gold-500/20 hover:text-gold-400 border border-white/5 transition shrink-0">Stack of 3</button>
+      <button data-pose="leaning" class="pose-btn px-2.5 py-1 rounded-xl text-xs bg-white/5 hover:bg-gold-500/20 hover:text-gold-400 border border-white/5 transition shrink-0">Leaning Duo</button>
+      <button data-pose="fanrow" class="pose-btn px-2.5 py-1 rounded-xl text-xs bg-white/5 hover:bg-gold-500/20 hover:text-gold-400 border border-white/5 transition shrink-0">Fan Row (5)</button>
+      <button data-pose="staircase" class="pose-btn px-2.5 py-1 rounded-xl text-xs bg-white/5 hover:bg-gold-500/20 hover:text-gold-400 border border-white/5 transition shrink-0">Cascade (4)</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Right-Hand Inspector Drawer -->
+  <aside id="inspector-drawer" class="fixed top-3 right-3 bottom-3 w-[calc(100vw-24px)] sm:w-[372px] z-30 studio-glass rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out">
+    
+    <!-- Inspector Navigation Tabs -->
+    <div class="p-2 border-b border-white/10 grid grid-cols-4 gap-1 bg-obsidian-950/60 shrink-0">
+      <button data-tab="books" class="tab-btn active py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 bg-gold-500 text-obsidian-950 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+        <span>Books</span>
+      </button>
+      <button data-tab="covers" class="tab-btn py-2 px-1 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-1 text-gray-400 hover:text-white hover:bg-white/5 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+        <span>Covers</span>
+      </button>
+      <button data-tab="lighting" class="tab-btn py-2 px-1 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-1 text-gray-400 hover:text-white hover:bg-white/5 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+        <span>Studio</span>
+      </button>
+      <button data-tab="camera" class="tab-btn py-2 px-1 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-1 text-gray-400 hover:text-white hover:bg-white/5 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+        <span>Camera</span>
+      </button>
+    </div>
+
+    <!-- Scrollable Inspector Content -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+      <!-- ==================== TAB 1: BOOKS & POSING ==================== -->
+      <section id="panel-books" class="tab-panel space-y-4">
+        
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gold-400">Scene Books</h2>
+            <p class="text-[10px] text-gray-400">Click a book in 3D or list to edit</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="outliner-count" class="text-xs font-mono px-2 py-0.5 rounded-lg bg-obsidian-800 border border-white/10 text-gold-400">1 / 10</span>
+            <button id="btn-add-book" class="px-2.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs transition">+ Add</button>
+          </div>
+        </div>
+
+        <div id="book-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-duplicate-book" class="py-2 px-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-white/10 transition flex items-center justify-center gap-1">
+            <span>Duplicate</span>
+          </button>
+          <button id="btn-drop-floor" class="py-2 px-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-white/10 text-gold-400 transition flex items-center justify-center gap-1" title="Place flat on studio floor">
+            <span>Drop Floor</span>
+          </button>
+          <button id="btn-delete-book" class="py-2 px-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-semibold border border-red-500/30 transition flex items-center justify-center gap-1">
+            <span>Delete</span>
+          </button>
+        </div>
+
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-200">Position (cm)</span>
+            <button id="btn-reset-pos" class="text-[10px] text-gold-400 hover:underline">Reset</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-red-400 font-mono">X</label>
+              <input id="input-pos-x" type="number" step="0.5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-emerald-400 font-mono">Y</label>
+              <input id="input-pos-y" type="number" step="0.5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-sky-400 font-mono">Z</label>
+              <input id="input-pos-z" type="number" step="0.5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs font-bold text-gray-200">Rotation (°)</span>
+            <div class="flex items-center gap-2">
+              <button id="btn-pose-upright" class="text-[10px] text-gray-300 hover:text-gold-400">Stand</button>
+              <button id="btn-pose-flat" class="text-[10px] text-gray-300 hover:text-gold-400">Lay Flat</button>
+              <button id="btn-reset-rot" class="text-[10px] text-gold-400 hover:underline">Reset</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-red-400 font-mono">Pitch X</label>
+              <input id="input-rot-x" type="number" step="5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-emerald-400 font-mono">Yaw Y</label>
+              <input id="input-rot-y" type="number" step="5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-sky-400 font-mono">Roll Z</label>
+              <input id="input-rot-z" type="number" step="5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-gray-200">Dimensions</span>
+            <select id="select-book-format" class="bg-obsidian-900 text-[11px] text-gray-200 px-2 py-1 rounded-xl border border-white/10 focus:outline-none">
+              <option value="custom">Custom Size</option>
+              <option value="novel">Trade Novel (15.2×22.8)</option>
+              <option value="hardcover">Art Monograph (20.3×25.4)</option>
+              <option value="square">Square Lookbook (21.5×21.5)</option>
+              <option value="pocket">Pocket Paperback (10.8×17.8)</option>
+            </select>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-400">Width</span>
+                <span id="val-dim-w" class="font-mono text-gray-200">15.2 cm</span>
+              </div>
+              <input id="slider-dim-w" type="range" min="8" max="32" step="0.2" value="15.2" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-400">Height</span>
+                <span id="val-dim-h" class="font-mono text-gray-200">22.8 cm</span>
+              </div>
+              <input id="slider-dim-h" type="range" min="10" max="40" step="0.2" value="22.8" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-400">Spine Thickness</span>
+                <span id="val-dim-t" class="font-mono text-gray-200">2.8 cm</span>
+              </div>
+              <input id="slider-dim-t" type="range" min="0.8" max="8.0" step="0.1" value="2.8" class="w-full" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs text-gray-300">Binding Style</span>
+            <div class="flex bg-obsidian-900 p-1 rounded-xl border border-white/10">
+              <button id="btn-bind-hardcover" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gold-500 text-obsidian-950 transition">Hardcover</button>
+              <button id="btn-bind-paperback" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition">Paperback</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-obsidian-950/70 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-gold-400">Physics & Collision</span>
+            <button id="btn-resolve-overlaps" class="px-2 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-[10px] font-semibold text-gold-400 border border-gold-500/30 transition">
+              Resolve Overlaps
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-medium text-gray-200">Book Collision (3D OBB)</div>
+              <div class="text-[10px] text-gray-400">Prevents books clipping into each other</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggle-book-collision" type="checkbox" checked class="sr-only peer">
+              <div class="w-9 h-5 bg-obsidian-800 rounded-full peer peer-checked:bg-gold-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-medium text-gray-200">Floor Stop (Y ≥ 0)</div>
+              <div class="text-[10px] text-gray-400">Stops books from sinking below floor</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggle-floor-stop" type="checkbox" checked class="sr-only peer">
+              <div class="w-9 h-5 bg-obsidian-800 rounded-full peer peer-checked:bg-gold-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+        </div>
+
+        <hr class="border-white/10" />
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gold-400">Cover Surface & Roughness</h3>
+            <button id="btn-apply-mat-all" class="px-2.5 py-1 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-[10px] font-semibold text-gold-400 border border-gold-500/30 transition">
+              Apply to All
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-finish="matte" class="finish-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-white/10 text-left flex items-center justify-between">
+              <span>Matte Paper</span>
+              <span class="text-[9px] font-mono text-gray-400">R:0.85</span>
+            </button>
+            <button data-finish="satin" class="finish-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-white/10 text-left flex items-center justify-between">
+              <span>Satin / Silk</span>
+              <span class="text-[9px] font-mono text-gray-400">R:0.45</span>
+            </button>
+            <button data-finish="gloss" class="finish-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-white/10 text-left flex items-center justify-between">
+              <span>High Gloss</span>
+              <span class="text-[9px] font-mono text-gray-400">R:0.12</span>
+            </button>
+            <button data-finish="linen" class="finish-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-white/10 text-left flex items-center justify-between">
+              <span>Linen Cloth</span>
+              <span class="text-[9px] font-mono text-gray-400">Weave</span>
+            </button>
+          </div>
+
+          <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-3">
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Surface Roughness</span>
+                <span id="val-mat-roughness" class="font-mono text-gold-400">0.55</span>
+              </div>
+              <input id="slider-mat-roughness" type="range" min="0.02" max="1.0" step="0.01" value="0.55" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Clearcoat (Lamination)</span>
+                <span id="val-mat-clearcoat" class="font-mono text-gold-400">0.15</span>
+              </div>
+              <input id="slider-mat-clearcoat" type="range" min="0.0" max="1.0" step="0.01" value="0.15" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Clearcoat Roughness</span>
+                <span id="val-mat-cc-rough" class="font-mono text-gold-400">0.25</span>
+              </div>
+              <input id="slider-mat-cc-rough" type="range" min="0.0" max="1.0" step="0.01" value="0.25" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Texture Grain / Weave Bump</span>
+                <span id="val-mat-bump" class="font-mono text-gold-400">0.15</span>
+              </div>
+              <input id="slider-mat-bump" type="range" min="0.0" max="1.0" step="0.01" value="0.15" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: COVERS & SURFACE MATERIAL ==================== -->
+      <section id="panel-covers" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gold-400">Cover Artwork</h2>
+            <p id="covers-target-label" class="text-[10px] text-gray-400">Editing: Book 1</p>
+          </div>
+          <button id="btn-apply-covers-all" class="px-2.5 py-1 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-[10px] font-semibold text-gold-400 border border-gold-500/30 transition">
+            Copy to All
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-obsidian-950/70 p-2 rounded-2xl border border-white/10 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] font-bold text-gray-300">Front</span>
+            <div id="preview-front" class="w-full aspect-[2/3] rounded-xl bg-obsidian-800 border border-dashed border-white/20 overflow-hidden flex items-center justify-center relative group cursor-pointer">
+              <img id="img-preview-front" class="w-full h-full object-cover hidden" alt="Front Cover" />
+              <span class="text-[9px] text-gray-400 text-center px-1 group-hover:text-gold-400">Upload</span>
+            </div>
+            <input id="file-front" type="file" accept="image/*" class="hidden" />
+            <button id="btn-clear-front" class="text-[9px] text-gray-400 hover:text-red-400">Clear</button>
+          </div>
+
+          <div class="bg-obsidian-950/70 p-2 rounded-2xl border border-white/10 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] font-bold text-gray-300">Spine (Side)</span>
+            <div id="preview-spine" class="w-full aspect-[2/3] rounded-xl bg-obsidian-800 border border-dashed border-white/20 overflow-hidden flex items-center justify-center relative group cursor-pointer">
+              <img id="img-preview-spine" class="w-full h-full object-cover hidden" alt="Spine Cover" />
+              <span class="text-[9px] text-gray-400 text-center px-1 group-hover:text-gold-400">Upload</span>
+            </div>
+            <input id="file-spine" type="file" accept="image/*" class="hidden" />
+            <button id="btn-clear-spine" class="text-[9px] text-gray-400 hover:text-red-400">Clear</button>
+          </div>
+
+          <div class="bg-obsidian-950/70 p-2 rounded-2xl border border-white/10 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] font-bold text-gray-300">Back</span>
+            <div id="preview-back" class="w-full aspect-[2/3] rounded-xl bg-obsidian-800 border border-dashed border-white/20 overflow-hidden flex items-center justify-center relative group cursor-pointer">
+              <img id="img-preview-back" class="w-full h-full object-cover hidden" alt="Back Cover" />
+              <span class="text-[9px] text-gray-400 text-center px-1 group-hover:text-gold-400">Upload</span>
+            </div>
+            <input id="file-back" type="file" accept="image/*" class="hidden" />
+            <button id="btn-clear-back" class="text-[9px] text-gray-400 hover:text-red-400">Clear</button>
+          </div>
+        </div>
+
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-300">Board / Cloth Base Color</span>
+            <div class="flex items-center gap-2">
+              <span id="hex-base-color" class="text-[10px] font-mono text-gray-400">#15181e</span>
+              <input id="input-base-color" type="color" value="#15181e" class="w-6 h-6" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-300">Paper Page Block Tint</span>
+            <div class="flex items-center gap-2">
+              <span id="hex-page-color" class="text-[10px] font-mono text-gray-400">#f3efe6</span>
+              <input id="input-page-color" type="color" value="#f3efe6" class="w-6 h-6" />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <span class="block text-[11px] font-bold text-gray-300">Built-In Editorial Covers</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-sample="obsidian" class="sample-cover-btn py-2 px-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs text-left border border-white/10 truncate">Obsidian Noir</button>
+            <button data-sample="terracotta" class="sample-cover-btn py-2 px-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs text-left border border-white/10 truncate">Terracotta Art</button>
+            <button data-sample="emerald" class="sample-cover-btn py-2 px-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs text-left border border-white/10 truncate">Emerald Botanical</button>
+            <button data-sample="swiss" class="sample-cover-btn py-2 px-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs text-left border border-white/10 truncate">Swiss Minimalist</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ROBUST STUDIO LIGHTING & STAGE ==================== -->
+      <section id="panel-lighting" class="tab-panel hidden space-y-4">
+        
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gold-400">Studio Lighting Rig</h2>
+            <p class="text-[10px] text-gray-400">Full 360° spherical lights (above & below)</p>
+          </div>
+          <label class="flex items-center gap-1.5 text-[10px] font-semibold text-gray-300 cursor-pointer bg-obsidian-800 px-2 py-1 rounded-xl border border-white/10">
+            <input id="toggle-light-helpers" type="checkbox" class="accent-gold-500">
+            <span>3D Guides</span>
+          </label>
+        </div>
+
+        <!-- Lighting Presets -->
+        <div class="grid grid-cols-5 gap-1">
+          <button data-light-preset="studio" class="light-preset-btn py-1.5 px-1 rounded-xl bg-obsidian-800 hover:bg-gold-500/20 hover:text-gold-400 text-[10px] font-semibold border border-white/10 transition">Softbox</button>
+          <button data-light-preset="dramatic" class="light-preset-btn py-1.5 px-1 rounded-xl bg-obsidian-800 hover:bg-gold-500/20 hover:text-gold-400 text-[10px] font-semibold border border-white/10 transition">Noir</button>
+          <button data-light-preset="golden" class="light-preset-btn py-1.5 px-1 rounded-xl bg-obsidian-800 hover:bg-gold-500/20 hover:text-gold-400 text-[10px] font-semibold border border-white/10 transition">Warm</button>
+          <button data-light-preset="rimdrama" class="light-preset-btn py-1.5 px-1 rounded-xl bg-obsidian-800 hover:bg-gold-500/20 hover:text-gold-400 text-[10px] font-semibold border border-white/10 transition">Edge</button>
+          <button data-light-preset="underlit" class="light-preset-btn py-1.5 px-1 rounded-xl bg-obsidian-800 hover:bg-gold-500/20 hover:text-gold-400 text-[10px] font-semibold border border-white/10 transition">Underlit</button>
+        </div>
+
+        <!-- Key Light (Main Shadow Caster) -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+              <span class="text-xs font-bold text-white">Key Light (Main Sun)</span>
+            </div>
+            <input id="input-key-color" type="color" value="#fff8ee" class="w-6 h-6" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-400">Intensity</span>
+              <span id="val-key-int" class="font-mono text-gold-400">2.4</span>
+            </div>
+            <input id="slider-key-int" type="range" min="0" max="8" step="0.1" value="2.4" class="w-full" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-gray-400">Azimuth</span>
+                <span id="val-key-az" class="font-mono text-gray-200">42°</span>
+              </div>
+              <input id="slider-key-az" type="range" min="-180" max="180" step="1" value="42" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-gray-400">Elevation</span>
+                <span id="val-key-el" class="font-mono text-gray-200">54°</span>
+              </div>
+              <input id="slider-key-el" type="range" min="-85" max="88" step="1" value="54" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Fill Light (Full Azimuth & Elevation Control) -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sky-300"></span>
+              <span class="text-xs font-bold text-white">Fill Light (Bounce)</span>
+            </div>
+            <input id="input-fill-color" type="color" value="#dbeafe" class="w-6 h-6" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-400">Intensity</span>
+              <span id="val-fill-int" class="font-mono text-gold-400">0.85</span>
+            </div>
+            <input id="slider-fill-int" type="range" min="0" max="5" step="0.05" value="0.85" class="w-full" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-gray-400">Azimuth</span>
+                <span id="val-fill-az" class="font-mono text-gray-200">-56°</span>
+              </div>
+              <input id="slider-fill-az" type="range" min="-180" max="180" step="1" value="-56" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-gray-400">Elevation</span>
+                <span id="val-fill-el" class="font-mono text-gray-200">27°</span>
+              </div>
+              <input id="slider-fill-el" type="range" min="-85" max="88" step="1" value="27" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Rim / Edge Light (Full Azimuth & Elevation Control) -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-yellow-200"></span>
+              <span class="text-xs font-bold text-white">Rim / Back Edge Light</span>
+            </div>
+            <input id="input-rim-color" type="color" value="#fef08a" class="w-6 h-6" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-400">Intensity</span>
+              <span id="val-rim-int" class="font-mono text-gold-400">1.3</span>
+            </div>
+            <input id="slider-rim-int" type="range" min="0" max="6" step="0.1" value="1.3" class="w-full" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-gray-400">Azimuth</span>
+                <span id="val-rim-az" class="font-mono text-gray-200">-162°</span>
+              </div>
+              <input id="slider-rim-az" type="range" min="-180" max="180" step="1" value="-162" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-gray-400">Elevation</span>
+                <span id="val-rim-el" class="font-mono text-gray-200">42°</span>
+              </div>
+              <input id="slider-rim-el" type="range" min="-85" max="88" step="1" value="42" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Environment & Tone Mapping -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <h3 class="text-xs font-bold text-gold-400">Environment IBL & Exposure</h3>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-300">Ambient Hemisphere</span>
+              <span id="val-amb-int" class="font-mono text-gold-400">0.55</span>
+            </div>
+            <input id="slider-amb-int" type="range" min="0" max="2.5" step="0.05" value="0.55" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-300">Studio Reflection (IBL)</span>
+              <span id="val-env-int" class="font-mono text-gold-400">0.45</span>
+            </div>
+            <input id="slider-env-int" type="range" min="0" max="2.0" step="0.05" value="0.45" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-300">Camera Exposure (EV)</span>
+              <span id="val-exposure" class="font-mono text-gold-400">1.05</span>
+            </div>
+            <input id="slider-exposure" type="range" min="0.3" max="2.2" step="0.05" value="1.05" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Robust Studio Shadows Controls -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-bold text-gold-400">Studio Shadows</h3>
+              <p class="text-[10px] text-gray-400">PCF soft contact & cast shadow controls</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggle-shadows" type="checkbox" checked class="sr-only peer">
+              <div class="w-9 h-5 bg-obsidian-800 rounded-full peer peer-checked:bg-gold-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between pt-0.5">
+            <span class="text-[11px] text-gray-300">Shadow Map Quality</span>
+            <select id="select-shadow-res" class="bg-obsidian-900 text-[11px] font-mono text-gray-200 px-2 py-1 rounded-xl border border-white/10 focus:outline-none">
+              <option value="1024">1024px (Fast)</option>
+              <option value="2048" selected>2048px (High)</option>
+              <option value="4096">4096px (Ultra)</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-400">Shadow Darkness / Opacity</span>
+              <span id="val-shadow-int" class="font-mono text-gold-400">1.00</span>
+            </div>
+            <input id="slider-shadow-int" type="range" min="0" max="1" step="0.05" value="1.0" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-400">Edge Blur / Softness</span>
+              <span id="val-shadow-soft" class="font-mono text-gray-200">2.5</span>
+            </div>
+            <input id="slider-shadow-soft" type="range" min="0.5" max="10" step="0.5" value="2.5" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-400">Contact Shadow Bias</span>
+              <span id="val-shadow-bias" class="font-mono text-gray-200">-0.30</span>
+            </div>
+            <input id="slider-shadow-bias" type="range" min="-2.0" max="0.2" step="0.05" value="-0.3" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Studio Backdrop & Floor -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-3">
+          <h3 class="text-xs font-bold text-gold-400">Backdrop & Studio Floor</h3>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-300">Background Color</span>
+            <div class="flex items-center gap-2">
+              <button data-bg="#0d0f12" class="bg-swatch w-5 h-5 rounded-full bg-[#0d0f12] border border-white/30" title="Obsidian Studio"></button>
+              <button data-bg="#e8e4dc" class="bg-swatch w-5 h-5 rounded-full bg-[#e8e4dc] border border-white/30" title="Warm Cream"></button>
+              <button data-bg="#f4f6f9" class="bg-swatch w-5 h-5 rounded-full bg-[#f4f6f9] border border-white/30" title="Pure Cyclorama"></button>
+              <input id="input-bg-color" type="color" value="#0d0f12" class="w-6 h-6" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-300">Transparent Viewport</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggle-transparent-bg" type="checkbox" class="sr-only peer">
+              <div class="w-9 h-5 bg-obsidian-800 rounded-full peer peer-checked:bg-gold-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-300">Show Studio Floor</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggle-floor" type="checkbox" checked class="sr-only peer">
+              <div class="w-9 h-5 bg-obsidian-800 rounded-full peer peer-checked:bg-gold-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-300">Floor Surface Color</span>
+            <input id="input-floor-color" type="color" value="#15181e" class="w-6 h-6" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CAMERA & LENS ==================== -->
+      <section id="panel-camera" class="tab-panel hidden space-y-4">
+        
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gold-400">Camera & Lens</h2>
+          <p class="text-[10px] text-gray-400">Full 360° orbit (above & below floor) • Pan: Right Drag</p>
+        </div>
+
+        <!-- Camera Angle Presets -->
+        <div class="grid grid-cols-2 gap-2">
+          <button data-cam="hero34" class="cam-preset-btn py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-white/10 text-left">
+            3/4 Hero Shot
+          </button>
+          <button data-cam="front" class="cam-preset-btn py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-white/10 text-left">
+            Straight Front
+          </button>
+          <button data-cam="flatlay" class="cam-preset-btn py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-white/10 text-left">
+            Top-Down Flatlay
+          </button>
+          <button data-cam="lowhero" class="cam-preset-btn py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-white/10 text-left">
+            Low Monumental
+          </button>
+          <button data-cam="wormseye" class="cam-preset-btn py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-gold-500/25 text-gold-300 text-left">
+            Worm's-Eye Up
+          </button>
+          <button data-cam="spine" class="cam-preset-btn py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-semibold border border-white/10 text-left">
+            Spine Detail
+          </button>
+        </div>
+
+        <button id="btn-focus-selected" class="w-full py-2.5 px-3 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 text-gold-400 text-xs font-semibold border border-gold-500/30 text-center">
+          Focus Camera on Selected Book
+        </button>
+
+        <!-- Quick Floor Visibility Toggle for Upward Angles -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-gray-200">Show Studio Floor</div>
+            <div class="text-[10px] text-gray-400">Hide floor for unobstructed below-zero shots</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="toggle-floor-cam-mirror" type="checkbox" checked class="sr-only peer">
+            <div class="w-9 h-5 bg-obsidian-800 rounded-full peer peer-checked:bg-gold-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+
+        <!-- Lens Focal Length / FOV -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-300">Field of View (Lens)</span>
+              <span id="val-cam-fov" class="font-mono text-gold-400">36° (~55mm)</span>
+            </div>
+            <input id="slider-cam-fov" type="range" min="18" max="75" step="1" value="36" class="w-full" />
+          </div>
+
+          <div class="flex gap-1.5 pt-1">
+            <button data-fov="22" class="fov-chip flex-1 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-[10px] font-mono border border-white/10">85mm Tele</button>
+            <button data-fov="36" class="fov-chip flex-1 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-[10px] font-mono border border-white/10">50mm Prime</button>
+            <button data-fov="55" class="fov-chip flex-1 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-[10px] font-mono border border-white/10">28mm Wide</button>
+          </div>
+        </div>
+
+        <!-- Manual Camera Coordinates -->
+        <div class="bg-obsidian-950/60 p-3 rounded-2xl border border-white/10 space-y-2">
+          <span class="block text-xs font-bold text-gray-200">Camera Position (Supports Negative Y)</span>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-gray-400 font-mono">Cam X</label>
+              <input id="input-cam-x" type="number" step="0.5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-gray-400 font-mono">Cam Y</label>
+              <input id="input-cam-y" type="number" step="0.5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+            <div class="bg-obsidian-900 p-2 rounded-xl border border-white/5">
+              <label class="block text-[9px] text-gray-400 font-mono">Cam Z</label>
+              <input id="input-cam-z" type="number" step="0.5" class="w-full bg-transparent text-xs font-mono text-white focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- Export PNG Modal -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="studio-glass rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-white/15">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Export Mockup Render</h3>
+          <p class="text-xs text-gray-400">Clean PNG render without gizmos or light guides</p>
+        </div>
+        <button id="btn-close-export" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between bg-obsidian-950/80 p-3 rounded-2xl border border-white/10">
+          <div>
+            <div class="text-xs font-bold text-gray-200">Transparent Alpha Background</div>
+            <div class="text-[10px] text-gray-400">Removes studio backdrop & floor for easy compositing</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="export-transparent" type="checkbox" checked class="sr-only peer">
+            <div class="w-10 h-5 bg-obsidian-800 rounded-full peer peer-checked:bg-gold-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
+        <div class="bg-obsidian-950/80 p-3 rounded-2xl border border-white/10 space-y-2">
+          <div class="text-xs font-bold text-gray-200">Resolution Scale</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-scale="1" class="export-scale-btn py-2 rounded-xl text-xs font-semibold bg-obsidian-800 text-gray-300 border border-white/10">1x (1080p)</button>
+            <button data-scale="2" class="export-scale-btn active py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian-950 border border-gold-400">2x (QHD)</button>
+            <button data-scale="3" class="export-scale-btn py-2 rounded-xl text-xs font-semibold bg-obsidian-800 text-gray-300 border border-white/10">3x (4K+)</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-confirm-export" class="w-full py-3 rounded-2xl bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-obsidian-950 font-bold text-sm shadow-lg shadow-gold-500/20 transition">
+        Download PNG Render
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Three.js Application Script -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. CONSTANTS & STUDIO STATE
+    // =========================================================================
+    const MAX_BOOKS = 10;
+    const SCALE_UNIT = 0.1; // 10 cm = 1.0 Three.js world unit
+
+    const state = {
+      books: [],
+      selectedBookId: null,
+      gizmoMode: 'translate',
+      gizmoSpace: 'local',
+      gizmoSnap: false,
+      bookCollision: true,
+      floorCollision: true,
+      shadowsEnabled: true,
+      showLightHelpers: false,
+      exportScale: 2,
+      backgroundColor: '#0d0f12',
+      transparentBg: false,
+      showFloor: true,
+      floorColor: '#15181e',
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL TEXTURES (LINEN BUMP, PAGE EDGES, HEADBANDS, SAMPLE COVERS)
+    // =========================================================================
+    function createPageEdgeTexture(baseHex = '#f3efe6', orientation = 'vertical') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 512; i += 2) {
+        const shade = (Math.random() - 0.5) * 24;
+        ctx.fillStyle = shade > 0
+          ? `rgba(255,255,255,${shade / 255})`
+          : `rgba(25,20,15,${-shade / 255})`;
+        if (orientation === 'vertical') {
+          ctx.fillRect(i, 0, 1.5, 512);
+        } else {
+          ctx.fillRect(0, i, 512, 1.5);
+        }
+      }
+
+      if (orientation === 'horizontal') {
+        const aoGrad = ctx.createLinearGradient(0, 0, 140, 0);
+        aoGrad.addColorStop(0, 'rgba(15, 12, 10, 0.24)');
+        aoGrad.addColorStop(1, 'rgba(15, 12, 10, 0)');
+        ctx.fillStyle = aoGrad;
+        ctx.fillRect(0, 0, 140, 512);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function createHeadbandTexture(accentHex = '#d4af37') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 32;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#f5f2eb';
+      ctx.fillRect(0, 0, 128, 32);
+      ctx.fillStyle = accentHex;
+      for (let x = 0; x < 128; x += 8) {
+        ctx.fillRect(x, 0, 4, 32);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createLinenBumpTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let y = 0; y < 256; y += 4) {
+        for (let x = 0; x < 256; x += 4) {
+          const v1 = 115 + Math.floor(Math.random() * 25);
+          ctx.fillStyle = `rgb(${v1},${v1},${v1})`;
+          ctx.fillRect(x, y, 2, 4);
+
+          const v2 = 100 + Math.floor(Math.random() * 25);
+          ctx.fillStyle = `rgb(${v2},${v2},${v2})`;
+          ctx.fillRect(x + 2, y + 2, 2, 2);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 8);
+      return tex;
+    }
+
+    const sharedLinenBump = createLinenBumpTexture();
+
+    function generateSampleCoverSet(theme = 'obsidian', bookIndex = 1) {
+      const palettes = {
+        obsidian: { bg: '#111319', accent: '#eab308', text: '#f8fafc', sub: '#94a3b8', title: 'THE ARCHITECTURE\nOF SILENCE', author: 'ELENA VANCE' },
+        terracotta: { bg: '#9a3412', accent: '#fed7aa', text: '#fff7ed', sub: '#fdba74', title: 'MODERN\nCERAMICS', author: 'STUDIO KYOTO' },
+        emerald: { bg: '#064e3b', accent: '#a7f3d0', text: '#ecfdf5', sub: '#6ee7b7', title: 'BOTANICAL\nATLAS VOL. IV', author: 'DR. A. LINNAUS' },
+        swiss: { bg: '#f4f1ea', accent: '#dc2626', text: '#111827', sub: '#4b5563', title: 'GRID SYSTEMS\n& TYPOGRAPHY', author: 'JOSEF M. BROCK' }
+      };
+      const p = palettes[theme] || palettes.obsidian;
+
+      const fCanvas = document.createElement('canvas');
+      fCanvas.width = 800;
+      fCanvas.height = 1200;
+      const fCtx = fCanvas.getContext('2d');
+
+      fCtx.fillStyle = p.bg;
+      fCtx.fillRect(0, 0, 800, 1200);
+
+      fCtx.strokeStyle = p.accent;
+      fCtx.lineWidth = 4;
+      fCtx.strokeRect(56, 56, 688, 1088);
+
+      fCtx.fillStyle = p.accent;
+      if (theme === 'swiss') {
+        fCtx.beginPath();
+        fCtx.arc(400, 680, 190, 0, Math.PI * 2);
+        fCtx.fill();
+      } else {
+        fCtx.fillRect(96, 560, 140, 8);
+        fCtx.beginPath();
+        fCtx.arc(400, 790, 150, 0, Math.PI * 2);
+        fCtx.stroke();
+      }
+
+      fCtx.fillStyle = p.sub;
+      fCtx.font = '600 24px Comfortaa, sans-serif';
+      fCtx.fillText(`EDITION NO. 0${bookIndex}`, 96, 130);
+
+      fCtx.fillStyle = p.text;
+      fCtx.font = '700 62px Comfortaa, sans-serif';
+      const lines = p.title.split('\n');
+      lines.forEach((line, i) => {
+        fCtx.fillText(line, 96, 260 + i * 82);
+      });
+
+      fCtx.fillStyle = p.accent;
+      fCtx.font = '600 26px Comfortaa, sans-serif';
+      fCtx.fillText(p.author, 96, 1080);
+
+      const sCanvas = document.createElement('canvas');
+      sCanvas.width = 200;
+      sCanvas.height = 1200;
+      const sCtx = sCanvas.getContext('2d');
+      sCtx.fillStyle = p.bg;
+      sCtx.fillRect(0, 0, 200, 1200);
+
+      sCtx.fillStyle = p.accent;
+      sCtx.fillRect(0, 90, 200, 8);
+      sCtx.fillRect(0, 1100, 200, 8);
+
+      sCtx.save();
+      sCtx.translate(100, 600);
+      sCtx.rotate(-Math.PI / 2);
+      sCtx.fillStyle = p.text;
+      sCtx.font = '700 32px Comfortaa, sans-serif';
+      sCtx.textAlign = 'center';
+      sCtx.fillText(p.title.replace('\n', ' '), 0, 10);
+      sCtx.restore();
+
+      const bCanvas = document.createElement('canvas');
+      bCanvas.width = 800;
+      bCanvas.height = 1200;
+      const bCtx = bCanvas.getContext('2d');
+      bCtx.fillStyle = p.bg;
+      bCtx.fillRect(0, 0, 800, 1200);
+
+      bCtx.strokeStyle = p.accent;
+      bCtx.lineWidth = 3;
+      bCtx.strokeRect(56, 56, 688, 1088);
+
+      bCtx.fillStyle = p.text;
+      bCtx.font = '500 28px Comfortaa, sans-serif';
+      const blurb = [
+        'A curated visual exploration of form,',
+        'tactile materials, and spatial balance.',
+        'Designed for collectors, architects,',
+        'and contemporary print enthusiasts.'
+      ];
+      blurb.forEach((line, idx) => {
+        bCtx.fillText(line, 100, 220 + idx * 46);
+      });
+
+      bCtx.fillStyle = '#ffffff';
+      bCtx.fillRect(510, 960, 170, 110);
+      bCtx.fillStyle = '#111111';
+      for (let bx = 524; bx < 666; bx += 5) {
+        if (Math.random() > 0.35) {
+          bCtx.fillRect(bx, 974, 2.5, 72);
+        }
+      }
+
+      return {
+        baseColor: p.bg,
+        frontUrl: fCanvas.toDataURL('image/png'),
+        spineUrl: sCanvas.toDataURL('image/png'),
+        backUrl: bCanvas.toDataURL('image/png'),
+      };
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, RENDERER, LIGHTS & CONTROLS SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(state.backgroundColor);
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(2.4, 2.1, 3.6);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = state.shadowsEnabled;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    // Subtle Studio Environment Reflections (PMREM)
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+
+    // OrbitControls — Full 360° spherical orbit (allows camera below floor line for upward angles)
+    const orbitControls = new OrbitControls(camera, renderer.domElement);
+    orbitControls.enableDamping = true;
+    orbitControls.dampingFactor = 0.06;
+    orbitControls.minPolarAngle = 0.01;
+    orbitControls.maxPolarAngle = Math.PI - 0.01; // Unrestricted below-floor orbiting!
+    orbitControls.minDistance = 0.6;
+    orbitControls.maxDistance = 24;
+    orbitControls.target.set(0, 1.1, 0);
+
+    // TransformControls Gizmo for 3D Posing
+    const transformControls = new TransformControls(camera, renderer.domElement);
+    transformControls.setSize(0.85);
+    scene.add(transformControls.getHelper());
+
+    transformControls.addEventListener('dragging-changed', (event) => {
+      orbitControls.enabled = !event.value;
+    });
+
+    transformControls.addEventListener('objectChange', () => {
+      const book = getSelectedBook();
+      if (!book) return;
+      resolveBookCollisions(book.id);
+      syncBookTransformFromMesh(book);
+      updateTransformInputsUI(book);
+    });
+
+    // Studio 3-Point Lighting Rig
+    const ambientLight = new THREE.HemisphereLight('#ffffff', '#22242c', 0.55);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight('#fff8ee', 2.4);
+    keyLight.castShadow = state.shadowsEnabled;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 22;
+    const d = 4.5;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0003;
+    keyLight.shadow.normalBias = 0.015;
+    keyLight.shadow.radius = 2.5;
+    keyLight.shadow.intensity = 1.0;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight('#dbeafe', 0.85);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight('#fef08a', 1.3);
+    scene.add(rimLight);
+
+    // 3D Light Direction Helpers (Visual Rig Guides)
+    const keyLightHelper = new THREE.DirectionalLightHelper(keyLight, 0.55, 0xfbbf24);
+    const fillLightHelper = new THREE.DirectionalLightHelper(fillLight, 0.45, 0x38bdf8);
+    const rimLightHelper = new THREE.DirectionalLightHelper(rimLight, 0.45, 0xfef08a);
+    keyLightHelper.visible = false;
+    fillLightHelper.visible = false;
+    rimLightHelper.visible = false;
+    scene.add(keyLightHelper, fillLightHelper, rimLightHelper);
+
+    function setSphericalLightPosition(light, azDeg, elDeg, radius = 6.5) {
+      const az = THREE.MathUtils.degToRad(azDeg);
+      const el = THREE.MathUtils.degToRad(elDeg);
+      light.position.set(
+        radius * Math.cos(el) * Math.sin(az),
+        radius * Math.sin(el),
+        radius * Math.cos(el) * Math.cos(az)
+      );
+      light.updateMatrixWorld();
+    }
+
+    function updateAllLightPositions() {
+      setSphericalLightPosition(
+        keyLight,
+        parseFloat(document.getElementById('slider-key-az').value),
+        parseFloat(document.getElementById('slider-key-el').value),
+        6.5
+      );
+      setSphericalLightPosition(
+        fillLight,
+        parseFloat(document.getElementById('slider-fill-az').value),
+        parseFloat(document.getElementById('slider-fill-el').value),
+        6.0
+      );
+      setSphericalLightPosition(
+        rimLight,
+        parseFloat(document.getElementById('slider-rim-az').value),
+        parseFloat(document.getElementById('slider-rim-el').value),
+        6.0
+      );
+      keyLightHelper.update();
+      fillLightHelper.update();
+      rimLightHelper.update();
+    }
+    updateAllLightPositions();
+
+    // Studio Floor Mesh (DoubleSide so underside is visible if floor is kept on below Y=0)
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: state.floorColor,
+      roughness: 0.88,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+    const studioFloor = new THREE.Mesh(floorGeo, floorMat);
+    studioFloor.rotation.x = -Math.PI / 2;
+    studioFloor.receiveShadow = state.shadowsEnabled;
+    scene.add(studioFloor);
+
+    // Subtle Studio Grid Helper
+    const gridHelper = new THREE.GridHelper(12, 24, 0x333846, 0x1e212b);
+    gridHelper.position.y = 0.001;
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 4. REAL 3D OBB COLLISION SOLVER (SEPARATING AXIS THEOREM + FLOOR CLAMP)
+    // =========================================================================
+    const _rotMat = new THREE.Matrix4();
+    const _tVec = new THREE.Vector3();
+    const _crossAxis = new THREE.Vector3();
+    const _bestAxis = new THREE.Vector3();
+    const _candidateAxis = new THREE.Vector3();
+
+    function getBookOBB(book) {
+      book.group.updateMatrixWorld(true);
+      _rotMat.makeRotationFromQuaternion(book.group.quaternion);
+      const e = _rotMat.elements;
+      return {
+        center: book.group.position,
+        axes: [
+          new THREE.Vector3(e[0], e[1], e[2]).normalize(),
+          new THREE.Vector3(e[4], e[5], e[6]).normalize(),
+          new THREE.Vector3(e[8], e[9], e[10]).normalize(),
+        ],
+        half: [
+          book.width * SCALE_UNIT * book.scale.x * 0.5,
+          book.height * SCALE_UNIT * book.scale.y * 0.5,
+          book.thickness * SCALE_UNIT * book.scale.z * 0.5,
+        ]
+      };
+    }
+
+    function computeOBBOverlap(obbA, obbB) {
+      _tVec.subVectors(obbB.center, obbA.center);
+      let minOverlap = Infinity;
+      let isBestFaceAxis = false;
+
+      const testAxis = (axis, isFace) => {
+        const lenSq = axis.lengthSq();
+        if (lenSq < 1e-8) return true;
+        _candidateAxis.copy(axis).divideScalar(Math.sqrt(lenSq));
+
+        const rA =
+          obbA.half[0] * Math.abs(obbA.axes[0].dot(_candidateAxis)) +
+          obbA.half[1] * Math.abs(obbA.axes[1].dot(_candidateAxis)) +
+          obbA.half[2] * Math.abs(obbA.axes[2].dot(_candidateAxis));
+
+        const rB =
+          obbB.half[0] * Math.abs(obbB.axes[0].dot(_candidateAxis)) +
+          obbB.half[1] * Math.abs(obbB.axes[1].dot(_candidateAxis)) +
+          obbB.half[2] * Math.abs(obbB.axes[2].dot(_candidateAxis));
+
+        const dist = Math.abs(_tVec.dot(_candidateAxis));
+        const overlap = (rA + rB) - dist;
+        if (overlap <= 0) return false;
+
+        const weightedOverlap = isFace ? overlap : overlap * 1.06;
+        if (weightedOverlap < (isBestFaceAxis ? minOverlap : minOverlap * 1.06)) {
+          minOverlap = overlap;
+          isBestFaceAxis = isFace;
+          _bestAxis.copy(_candidateAxis);
+        }
+        return true;
+      };
+
+      for (let i = 0; i < 3; i++) {
+        if (!testAxis(obbA.axes[i], true)) return null;
+      }
+      for (let j = 0; j < 3; j++) {
+        if (!testAxis(obbB.axes[j], true)) return null;
+      }
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          _crossAxis.crossVectors(obbA.axes[i], obbB.axes[j]);
+          if (!testAxis(_crossAxis, false)) return null;
+        }
+      }
+
+      if (_tVec.dot(_bestAxis) > 0) {
+        _bestAxis.negate();
+      }
+
+      return _bestAxis.clone().multiplyScalar(minOverlap + 0.0004);
+    }
+
+    function clampBookToFloor(book) {
+      if (!state.floorCollision || !book || !book.group) return false;
+      const obb = getBookOBB(book);
+      const extentY =
+        obb.half[0] * Math.abs(obb.axes[0].y) +
+        obb.half[1] * Math.abs(obb.axes[1].y) +
+        obb.half[2] * Math.abs(obb.axes[2].y);
+      const lowestY = obb.center.y - extentY;
+      if (lowestY < 0) {
+        book.group.position.y += -lowestY;
+        return true;
+      }
+      return false;
+    }
+
+    function flashCollisionGlow(book) {
+      if (!book || !book.collisionHelper) return;
+      book.collisionGlow = 0.9;
+      book.collisionHelper.material.opacity = 0.9;
+      book.collisionHelper.visible = true;
+    }
+
+    function resolveBookCollisions(activeBookId, iterations = 8) {
+      const activeBook = state.books.find(b => b.id === activeBookId);
+      if (!activeBook || !activeBook.group) return;
+
+      for (let iter = 0; iter < iterations; iter++) {
+        let hadCollision = false;
+
+        if (state.floorCollision) {
+          clampBookToFloor(activeBook);
+        }
+
+        if (state.bookCollision && state.books.length > 1) {
+          const obbA = getBookOBB(activeBook);
+          for (const other of state.books) {
+            if (other.id === activeBook.id || !other.group) continue;
+            const obbB = getBookOBB(other);
+            const mtv = computeOBBOverlap(obbA, obbB);
+            if (mtv) {
+              activeBook.group.position.add(mtv);
+              if (state.floorCollision) {
+                clampBookToFloor(activeBook);
+              }
+              flashCollisionGlow(activeBook);
+              flashCollisionGlow(other);
+              hadCollision = true;
+              break;
+            }
+          }
+        }
+
+        if (!hadCollision) break;
+      }
+    }
+
+    function resolveAllOverlaps() {
+      for (let iter = 0; iter < 16; iter++) {
+        let anyOverlap = false;
+        for (const b of state.books) {
+          if (state.floorCollision) clampBookToFloor(b);
+        }
+        if (state.bookCollision) {
+          for (let i = 0; i < state.books.length; i++) {
+            for (let j = i + 1; j < state.books.length; j++) {
+              const bA = state.books[i];
+              const bB = state.books[j];
+              const mtv = computeOBBOverlap(getBookOBB(bA), getBookOBB(bB));
+              if (mtv) {
+                bA.group.position.addScaledVector(mtv, 0.5);
+                bB.group.position.addScaledVector(mtv, -0.5);
+                if (state.floorCollision) {
+                  clampBookToFloor(bA);
+                  clampBookToFloor(bB);
+                }
+                flashCollisionGlow(bA);
+                flashCollisionGlow(bB);
+                anyOverlap = true;
+              }
+            }
+          }
+        }
+        if (!anyOverlap) break;
+      }
+      state.books.forEach(syncBookTransformFromMesh);
+      const sel = getSelectedBook();
+      if (sel) updateTransformInputsUI(sel);
+    }
+
+    // =========================================================================
+    // 5. WATERTIGHT 3D BOOK BUILDER (ZERO Z-FIGHTING, CUSTOM C-SPINE SHELL)
+    // =========================================================================
+    const textureLoader = new THREE.TextureLoader();
+
+    function sampleDominantEdgeColor(img) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 32;
+        c.height = 32;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, 32, 32);
+        const data = ctx.getImageData(0, 0, 32, 32).data;
+        let r = 0, g = 0, b = 0, count = 0;
+        for (let y = 0; y < 32; y++) {
+          for (let x = 0; x < 32; x++) {
+            if (x < 3 || x > 28 || y < 3 || y > 28) {
+              const idx = (y * 32 + x) * 4;
+              r += data[idx];
+              g += data[idx + 1];
+              b += data[idx + 2];
+              count++;
+            }
+          }
+        }
+        if (count > 0) {
+          const toHex = (n) => Math.round(n / count).toString(16).padStart(2, '0');
+          return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        }
+      } catch (err) {
+        // Fallback
+      }
+      return null;
+    }
+
+    function loadCoverTexture(url) {
+      if (!url) return null;
+      const tex = textureLoader.load(url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function createHardcoverSpineGeometry(W, H, T, b, arcSegments = 28) {
+      const halfH = H * 0.5;
+      const halfT = T * 0.5;
+      const innerHalfT = Math.max(0.002, halfT - b);
+      const seamX = -W * 0.5 + b;
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      const getOuterPoint = (s) => {
+        const theta = -Math.PI * 0.5 + s * Math.PI;
+        const z = halfT * Math.sin(theta);
+        const hingeDist = Math.min(Math.abs(s - 0.07), Math.abs(s - 0.93));
+        const groove = hingeDist < 0.045 ? 0.0028 * Math.cos((hingeDist / 0.045) * Math.PI * 0.5) : 0;
+        const x = seamX - b * Math.cos(theta) + groove;
+        return { x, z };
+      };
+
+      const getInnerPoint = (s) => {
+        const theta = -Math.PI * 0.5 + s * Math.PI;
+        const z = innerHalfT * Math.sin(theta);
+        const x = seamX - (b * 0.28) * Math.cos(theta);
+        return { x, z };
+      };
+
+      const outerStartIdx = 0;
+      for (let i = 0; i <= arcSegments; i++) {
+        const s = i / arcSegments;
+        const pt = getOuterPoint(s);
+        positions.push(pt.x, -halfH, pt.z);
+        uvs.push(s, 0);
+        positions.push(pt.x, halfH, pt.z);
+        uvs.push(s, 1);
+      }
+      for (let i = 0; i < arcSegments; i++) {
+        const a = outerStartIdx + i * 2;
+        const bIdx = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, c, d, a, d, bIdx);
+      }
+
+      const innerStartIdx = positions.length / 3;
+      for (let i = 0; i <= arcSegments; i++) {
+        const s = i / arcSegments;
+        const pt = getInnerPoint(s);
+        positions.push(pt.x, -halfH, pt.z);
+        uvs.push(s, 0);
+        positions.push(pt.x, halfH, pt.z);
+        uvs.push(s, 1);
+      }
+      for (let i = 0; i < arcSegments; i++) {
+        const a = innerStartIdx + i * 2;
+        const bIdx = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, d, c, a, bIdx, d);
+      }
+
+      const topStartIdx = positions.length / 3;
+      for (let i = 0; i <= arcSegments; i++) {
+        const s = i / arcSegments;
+        const pOut = getOuterPoint(s);
+        const pIn = getInnerPoint(s);
+        positions.push(pOut.x, halfH, pOut.z);
+        uvs.push(s, 1);
+        positions.push(pIn.x, halfH, pIn.z);
+        uvs.push(s, 0.96);
+      }
+      for (let i = 0; i < arcSegments; i++) {
+        const o0 = topStartIdx + i * 2;
+        const i0 = o0 + 1;
+        const o1 = o0 + 2;
+        const i1 = o0 + 3;
+        indices.push(o0, o1, i1, o0, i1, i0);
+      }
+
+      const botStartIdx = positions.length / 3;
+      for (let i = 0; i <= arcSegments; i++) {
+        const s = i / arcSegments;
+        const pOut = getOuterPoint(s);
+        const pIn = getInnerPoint(s);
+        positions.push(pOut.x, -halfH, pOut.z);
+        uvs.push(s, 0);
+        positions.push(pIn.x, -halfH, pIn.z);
+        uvs.push(s, 0.04);
+      }
+      for (let i = 0; i < arcSegments; i++) {
+        const o0 = botStartIdx + i * 2;
+        const i0 = o0 + 1;
+        const o1 = o0 + 2;
+        const i1 = o0 + 3;
+        indices.push(o0, i1, o1, o0, i0, i1);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildBookMesh(book) {
+      if (!book.group) {
+        book.group = new THREE.Group();
+        book.group.userData.bookId = book.id;
+        scene.add(book.group);
+      }
+
+      while (book.group.children.length > 0) {
+        const child = book.group.children[0];
+        if (child.geometry) child.geometry.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach(m => {
+            if (m.map && m.map !== sharedLinenBump) m.map.dispose();
+            m.dispose();
+          });
+        } else if (child.material) {
+          if (child.material.map && child.material.map !== sharedLinenBump) child.material.map.dispose();
+          child.material.dispose();
+        }
+        book.group.remove(child);
+      }
+
+      const W = book.width * SCALE_UNIT;
+      const H = book.height * SCALE_UNIT;
+      const T = book.thickness * SCALE_UNIT;
+      const isHard = book.binding === 'hardcover';
+
+      const makeCoverMat = (texUrl, fallbackHex) => {
+        const mapTex = loadCoverTexture(texUrl);
+        return new THREE.MeshPhysicalMaterial({
+          color: mapTex ? 0xffffff : new THREE.Color(fallbackHex),
+          map: mapTex,
+          roughness: book.material.roughness,
+          metalness: 0.02,
+          clearcoat: book.material.clearcoat,
+          clearcoatRoughness: book.material.clearcoatRoughness,
+          bumpMap: book.material.bumpStrength > 0.01 ? sharedLinenBump : null,
+          bumpScale: book.material.bumpStrength * 0.016,
+        });
+      };
+
+      const frontMat = makeCoverMat(book.frontUrl, book.baseColor);
+      const backMat = makeCoverMat(book.backUrl, book.baseColor);
+      const spineMat = makeCoverMat(book.spineUrl, book.baseColor);
+      const boardEdgeMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(book.baseColor),
+        roughness: book.material.roughness,
+        metalness: 0.02,
+        clearcoat: book.material.clearcoat,
+        clearcoatRoughness: book.material.clearcoatRoughness,
+      });
+
+      const pageForeTex = createPageEdgeTexture(book.pageColor, 'vertical');
+      const pageTopBotTex = createPageEdgeTexture(book.pageColor, 'horizontal');
+      const pageForeMat = new THREE.MeshStandardMaterial({ map: pageForeTex, roughness: 0.92, metalness: 0.0 });
+      const pageTopBotMat = new THREE.MeshStandardMaterial({ map: pageTopBotTex, roughness: 0.92, metalness: 0.0 });
+      const pageInnerMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(book.pageColor), roughness: 0.95 });
+      const pageMaterials = [pageForeMat, pageInnerMat, pageTopBotMat, pageTopBotMat, pageInnerMat, pageInnerMat];
+
+      if (!isHard) {
+        const b = Math.max(0.006, Math.min(0.014, T * 0.08));
+        const boardW = Math.max(0.02, W - b);
+
+        const frontBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(boardW, H, b),
+          [boardEdgeMat, boardEdgeMat, boardEdgeMat, boardEdgeMat, frontMat, boardEdgeMat]
+        );
+        frontBoard.position.set(b * 0.5, 0, T * 0.5 - b * 0.5);
+        book.group.add(frontBoard);
+
+        const backBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(boardW, H, b),
+          [boardEdgeMat, boardEdgeMat, boardEdgeMat, boardEdgeMat, boardEdgeMat, backMat]
+        );
+        backBoard.position.set(b * 0.5, 0, -T * 0.5 + b * 0.5);
+        book.group.add(backBoard);
+
+        const spineStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(b, H, T),
+          [boardEdgeMat, spineMat, boardEdgeMat, boardEdgeMat, boardEdgeMat, boardEdgeMat]
+        );
+        spineStrip.position.set(-W * 0.5 + b * 0.5, 0, 0);
+        book.group.add(spineStrip);
+
+        const pbW = Math.max(0.01, W - b - 0.002);
+        const pbH = Math.max(0.01, H - 0.002);
+        const pbT = Math.max(0.006, T - 2 * b - 0.002);
+        const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(pbW, pbH, pbT), pageMaterials);
+        pageBlock.position.set(b * 0.5 - 0.001, 0, 0);
+        book.group.add(pageBlock);
+
+      } else {
+        const b = Math.max(0.012, Math.min(0.032, T * 0.14));
+        const ov = Math.min(0.035, W * 0.04, H * 0.03);
+        const boardW = Math.max(0.02, W - b);
+
+        const frontBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(boardW, H, b),
+          [boardEdgeMat, boardEdgeMat, boardEdgeMat, boardEdgeMat, frontMat, boardEdgeMat]
+        );
+        frontBoard.position.set(b * 0.5, 0, T * 0.5 - b * 0.5);
+        book.group.add(frontBoard);
+
+        const backBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(boardW, H, b),
+          [boardEdgeMat, boardEdgeMat, boardEdgeMat, boardEdgeMat, boardEdgeMat, backMat]
+        );
+        backBoard.position.set(b * 0.5, 0, -T * 0.5 + b * 0.5);
+        book.group.add(backBoard);
+
+        const spineGeo = createHardcoverSpineGeometry(W, H, T, b, 28);
+        const spineShell = new THREE.Mesh(spineGeo, spineMat);
+        book.group.add(spineShell);
+
+        const pbW = Math.max(0.01, W - b - ov);
+        const pbH = Math.max(0.01, H - 2 * ov);
+        const pbT = Math.max(0.006, T - 2 * b - 0.003);
+        const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(pbW, pbH, pbT), pageMaterials);
+        pageBlock.position.set((b - ov) * 0.5, 0, 0);
+        book.group.add(pageBlock);
+
+        if (ov > 0.008 && pbT > 0.012) {
+          const hbMat = new THREE.MeshStandardMaterial({
+            map: createHeadbandTexture(book.baseColor),
+            roughness: 0.85,
+          });
+          const hbW = Math.min(0.014, pbW * 0.25);
+          const hbH = Math.min(0.012, ov * 0.55);
+          const hbGeo = new THREE.BoxGeometry(hbW, hbH, pbT);
+
+          const topHb = new THREE.Mesh(hbGeo, hbMat);
+          topHb.position.set(-W * 0.5 + b + hbW * 0.5, pbH * 0.5 + hbH * 0.5, 0);
+          book.group.add(topHb);
+
+          const botHb = new THREE.Mesh(hbGeo, hbMat);
+          botHb.position.set(-W * 0.5 + b + hbW * 0.5, -pbH * 0.5 - hbH * 0.5, 0);
+          book.group.add(botHb);
+        }
+      }
+
+      book.group.children.forEach(mesh => {
+        mesh.castShadow = state.shadowsEnabled;
+        mesh.receiveShadow = state.shadowsEnabled;
+        mesh.userData.bookId = book.id;
+      });
+
+      const obbBoxGeo = new THREE.BoxGeometry(W + 0.004, H + 0.004, T + 0.004);
+      const edgesGeo = new THREE.EdgesGeometry(obbBoxGeo);
+      obbBoxGeo.dispose();
+      const edgeMat = new THREE.LineBasicMaterial({
+        color: 0xd4af37,
+        transparent: true,
+        opacity: 0,
+      });
+      const collisionHelper = new THREE.LineSegments(edgesGeo, edgeMat);
+      collisionHelper.visible = false;
+      collisionHelper.userData.isHelper = true;
+      book.collisionHelper = collisionHelper;
+      book.collisionGlow = 0;
+      book.group.add(collisionHelper);
+
+      book.group.position.set(
+        book.position.x * SCALE_UNIT,
+        book.position.y * SCALE_UNIT,
+        book.position.z * SCALE_UNIT
+      );
+      book.group.rotation.set(
+        THREE.MathUtils.degToRad(book.rotation.x),
+        THREE.MathUtils.degToRad(book.rotation.y),
+        THREE.MathUtils.degToRad(book.rotation.z)
+      );
+      book.group.scale.set(book.scale.x, book.scale.y, book.scale.z);
+    }
+
+    function syncBookTransformFromMesh(book) {
+      if (!book || !book.group) return;
+      book.position.x = +(book.group.position.x / SCALE_UNIT).toFixed(2);
+      book.position.y = +(book.group.position.y / SCALE_UNIT).toFixed(2);
+      book.position.z = +(book.group.position.z / SCALE_UNIT).toFixed(2);
+
+      book.rotation.x = +(THREE.MathUtils.radToDeg(book.group.rotation.x)).toFixed(1);
+      book.rotation.y = +(THREE.MathUtils.radToDeg(book.group.rotation.y)).toFixed(1);
+      book.rotation.z = +(THREE.MathUtils.radToDeg(book.group.rotation.z)).toFixed(1);
+
+      book.scale.x = +book.group.scale.x.toFixed(3);
+      book.scale.y = +book.group.scale.y.toFixed(3);
+      book.scale.z = +book.group.scale.z.toFixed(3);
+    }
+
+    function createBook(options = {}) {
+      if (state.books.length >= MAX_BOOKS) {
+        showToast(`Maximum cap of ${MAX_BOOKS} books reached!`, 'warn');
+        return null;
+      }
+
+      const index = state.books.length + 1;
+      const themes = ['obsidian', 'terracotta', 'emerald', 'swiss'];
+      const theme = options.theme || themes[(index - 1) % themes.length];
+      const sample = generateSampleCoverSet(theme, index);
+
+      const width = options.width ?? 15.2;
+      const height = options.height ?? 22.8;
+      const thickness = options.thickness ?? 2.8;
+
+      const book = {
+        id: 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: options.name || `Book ${index}`,
+        width,
+        height,
+        thickness,
+        binding: options.binding || 'hardcover',
+        baseColor: options.baseColor || sample.baseColor,
+        pageColor: options.pageColor || '#f3efe6',
+        frontUrl: options.frontUrl !== undefined ? options.frontUrl : sample.frontUrl,
+        spineUrl: options.spineUrl !== undefined ? options.spineUrl : sample.spineUrl,
+        backUrl: options.backUrl !== undefined ? options.backUrl : sample.backUrl,
+        position: options.position || {
+          x: (state.books.length % 5) * 3.5 - (state.books.length > 0 ? 1.5 : 0),
+          y: height / 2,
+          z: Math.floor(state.books.length / 5) * -4.0
+        },
+        rotation: options.rotation || { x: 0, y: 0, z: 0 },
+        scale: options.scale || { x: 1, y: 1, z: 1 },
+        material: options.material ? { ...options.material } : {
+          finish: 'satin',
+          roughness: 0.45,
+          clearcoat: 0.15,
+          clearcoatRoughness: 0.25,
+          bumpStrength: 0.12
+        },
+        group: null
+      };
+
+      state.books.push(book);
+      buildBookMesh(book);
+      resolveBookCollisions(book.id);
+      syncBookTransformFromMesh(book);
+      selectBook(book.id);
+      renderBookOutliner();
+      updateBookCounterUI();
+      return book;
+    }
+
+    function deleteBook(id) {
+      if (state.books.length <= 1) {
+        showToast('At least 1 book must remain in the scene.', 'warn');
+        return;
+      }
+      const idx = state.books.findIndex(b => b.id === id);
+      if (idx === -1) return;
+
+      const [removed] = state.books.splice(idx, 1);
+      if (removed.group) {
+        transformControls.detach();
+        scene.remove(removed.group);
+      }
+
+      const nextBook = state.books[Math.max(0, idx - 1)];
+      selectBook(nextBook ? nextBook.id : null);
+      renderBookOutliner();
+      updateBookCounterUI();
+      showToast(`Removed "${removed.name}"`);
+    }
+
+    function duplicateSelectedBook() {
+      const src = getSelectedBook();
+      if (!src) return;
+      if (state.books.length >= MAX_BOOKS) {
+        showToast(`Maximum cap of ${MAX_BOOKS} books reached!`, 'warn');
+        return;
+      }
+      createBook({
+        name: `${src.name} Copy`,
+        width: src.width,
+        height: src.height,
+        thickness: src.thickness,
+        binding: src.binding,
+        baseColor: src.baseColor,
+        pageColor: src.pageColor,
+        frontUrl: src.frontUrl,
+        spineUrl: src.spineUrl,
+        backUrl: src.backUrl,
+        position: { x: src.position.x + 4.5, y: src.position.y, z: src.position.z + 1.5 },
+        rotation: { ...src.rotation },
+        scale: { ...src.scale },
+        material: { ...src.material }
+      });
+      showToast('Book duplicated');
+    }
+
+    function getSelectedBook() {
+      return state.books.find(b => b.id === state.selectedBookId) || null;
+    }
+
+    function selectBook(id) {
+      state.selectedBookId = id;
+      const book = getSelectedBook();
+      if (book && book.group) {
+        transformControls.attach(book.group);
+      } else {
+        transformControls.detach();
+      }
+      renderBookOutliner();
+      syncInspectorToBook(book);
+    }
+
+    function dropBookToFloor(book) {
+      if (!book || !book.group) return;
+      const obb = getBookOBB(book);
+      const extentY =
+        obb.half[0] * Math.abs(obb.axes[0].y) +
+        obb.half[1] * Math.abs(obb.axes[1].y) +
+        obb.half[2] * Math.abs(obb.axes[2].y);
+      const lowestY = obb.center.y - extentY;
+      book.group.position.y -= lowestY;
+      if (state.bookCollision) {
+        resolveBookCollisions(book.id);
+      }
+      syncBookTransformFromMesh(book);
+      updateTransformInputsUI(book);
+    }
+
+    // =========================================================================
+    // 6. MULTI-BOOK SCENE POSE PRESETS
+    // =========================================================================
+    function applyPosePreset(poseName) {
+      transformControls.detach();
+      state.books.forEach(b => {
+        if (b.group) scene.remove(b.group);
+      });
+      state.books = [];
+
+      const prevCol = state.bookCollision;
+      state.bookCollision = false;
+
+      if (poseName === 'single') {
+        createBook({
+          name: 'Hero Monograph',
+          theme: 'obsidian',
+          width: 16.5, height: 24.0, thickness: 3.0,
+          position: { x: 0, y: 12.0, z: 0 },
+          rotation: { x: 0, y: 18, z: 0 }
+        });
+      } 
+      else if (poseName === 'stack3') {
+        createBook({
+          name: 'Bottom Tome',
+          theme: 'obsidian',
+          width: 18.0, height: 25.0, thickness: 3.4,
+          position: { x: 0, y: 1.71, z: 0 },
+          rotation: { x: -90, y: 0, z: 12 }
+        });
+        createBook({
+          name: 'Middle Edition',
+          theme: 'terracotta',
+          width: 16.5, height: 23.5, thickness: 2.8,
+          position: { x: 0.4, y: 4.83, z: 0.3 },
+          rotation: { x: -90, y: 0, z: -8 }
+        });
+        const b3 = createBook({
+          name: 'Top Lookbook',
+          theme: 'swiss',
+          width: 15.0, height: 21.5, thickness: 2.4,
+          position: { x: -0.3, y: 7.45, z: 0.5 },
+          rotation: { x: -90, y: 0, z: 24 }
+        });
+        selectBook(b3.id);
+      } 
+      else if (poseName === 'leaning') {
+        createBook({
+          name: 'Standing Hardcover',
+          theme: 'emerald',
+          width: 16.0, height: 23.5, thickness: 3.2,
+          position: { x: -4.2, y: 11.75, z: -1.0 },
+          rotation: { x: 0, y: 22, z: 0 }
+        });
+        const leaning = createBook({
+          name: 'Leaning Front',
+          theme: 'obsidian',
+          width: 15.5, height: 22.5, thickness: 2.6,
+          position: { x: 3.6, y: 11.25, z: 2.4 },
+          rotation: { x: -16, y: -14, z: 6 }
+        });
+        dropBookToFloor(leaning);
+        selectBook(leaning.id);
+      } 
+      else if (poseName === 'fanrow') {
+        const themes = ['obsidian', 'terracotta', 'emerald', 'swiss', 'obsidian'];
+        for (let i = 0; i < 5; i++) {
+          const offset = i - 2;
+          createBook({
+            name: `Volume 0${i + 1}`,
+            theme: themes[i],
+            width: 14.8, height: 22.0, thickness: 2.8,
+            position: {
+              x: offset * 5.6,
+              y: 11.0,
+              z: -Math.abs(offset) * 1.6
+            },
+            rotation: {
+              x: 0,
+              y: -offset * 14,
+              z: 0
+            }
+          });
+        }
+        selectBook(state.books[2].id);
+      } 
+      else if (poseName === 'staircase') {
+        const themes = ['swiss', 'terracotta', 'emerald', 'obsidian'];
+        for (let i = 0; i < 4; i++) {
+          createBook({
+            name: `Cascade ${i + 1}`,
+            theme: themes[i],
+            width: 16.0, height: 23.0, thickness: 2.6,
+            position: {
+              x: (i - 1.5) * 4.8,
+              y: 1.31 + i * 2.62,
+              z: (i - 1.5) * 2.4
+            },
+            rotation: {
+              x: -90,
+              y: 0,
+              z: 15 - i * 8
+            }
+          });
+        }
+      }
+
+      state.bookCollision = prevCol;
+      resolveAllOverlaps();
+      state.books.forEach(b => {
+        if (b.collisionHelper) {
+          b.collisionGlow = 0;
+          b.collisionHelper.visible = false;
+        }
+      });
+    }
+
+    function renderBookOutliner() {
+      const listEl = document.getElementById('book-list');
+      listEl.innerHTML = '';
+
+      state.books.forEach((book, idx) => {
+        const isSelected = book.id === state.selectedBookId;
+        const item = document.createElement('div');
+        item.className = `p-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer border transition ${
+          isSelected
+            ? 'bg-gold-500/15 border-gold-500/50 text-white'
+            : 'bg-obsidian-950/60 border-white/5 text-gray-300 hover:bg-obsidian-800'
+        }`;
+
+        item.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-5 h-5 rounded-lg text-[10px] font-mono font-bold flex items-center justify-center shrink-0 ${
+              isSelected ? 'bg-gold-500 text-obsidian-950' : 'bg-obsidian-800 text-gray-400'
+            }">${idx + 1}</span>
+            <span class="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0" style="background:${book.baseColor}"></span>
+            <span class="text-xs font-semibold truncate">${book.name}</span>
+          </div>
+          <span class="text-[10px] font-mono text-gray-400 shrink-0">${book.width}×${book.height}</span>
+        `;
+
+        item.addEventListener('click', () => selectBook(book.id));
+        listEl.appendChild(item);
+      });
+    }
+
+    function updateTransformInputsUI(book) {
+      if (!book) return;
+      document.getElementById('input-pos-x').value = book.position.x;
+      document.getElementById('input-pos-y').value = book.position.y;
+      document.getElementById('input-pos-z').value = book.position.z;
+
+      document.getElementById('input-rot-x').value = book.rotation.x;
+      document.getElementById('input-rot-y').value = book.rotation.y;
+      document.getElementById('input-rot-z').value = book.rotation.z;
+    }
+
+    function syncInspectorToBook(book) {
+      if (!book) return;
+      updateTransformInputsUI(book);
+
+      document.getElementById('slider-dim-w').value = book.width;
+      document.getElementById('val-dim-w').textContent = `${book.width.toFixed(1)} cm`;
+      document.getElementById('slider-dim-h').value = book.height;
+      document.getElementById('val-dim-h').textContent = `${book.height.toFixed(1)} cm`;
+      document.getElementById('slider-dim-t').value = book.thickness;
+      document.getElementById('val-dim-t').textContent = `${book.thickness.toFixed(1)} cm`;
+
+      const btnHard = document.getElementById('btn-bind-hardcover');
+      const btnPaper = document.getElementById('btn-bind-paperback');
+      if (book.binding === 'hardcover') {
+        btnHard.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gold-500 text-obsidian-950 transition';
+        btnPaper.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition';
+      } else {
+        btnPaper.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gold-500 text-obsidian-950 transition';
+        btnHard.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition';
+      }
+
+      document.getElementById('covers-target-label').textContent = `Editing: ${book.name}`;
+      document.getElementById('input-base-color').value = book.baseColor;
+      document.getElementById('hex-base-color').textContent = book.baseColor;
+      document.getElementById('input-page-color').value = book.pageColor;
+      document.getElementById('hex-page-color').textContent = book.pageColor;
+
+      const setPreviewImg = (imgId, url, fallbackColor) => {
+        const img = document.getElementById(imgId);
+        if (url) {
+          img.src = url;
+          img.classList.remove('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+          img.parentElement.style.backgroundColor = fallbackColor;
+        }
+      };
+      setPreviewImg('img-preview-front', book.frontUrl, book.baseColor);
+      setPreviewImg('img-preview-spine', book.spineUrl, book.baseColor);
+      setPreviewImg('img-preview-back', book.backUrl, book.baseColor);
+
+      document.getElementById('slider-mat-roughness').value = book.material.roughness;
+      document.getElementById('val-mat-roughness').textContent = book.material.roughness.toFixed(2);
+      document.getElementById('slider-mat-clearcoat').value = book.material.clearcoat;
+      document.getElementById('val-mat-clearcoat').textContent = book.material.clearcoat.toFixed(2);
+      document.getElementById('slider-mat-cc-rough').value = book.material.clearcoatRoughness;
+      document.getElementById('val-mat-cc-rough').textContent = book.material.clearcoatRoughness.toFixed(2);
+      document.getElementById('slider-mat-bump').value = book.material.bumpStrength;
+      document.getElementById('val-mat-bump').textContent = book.material.bumpStrength.toFixed(2);
+    }
+
+    // Tab Navigation Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn py-2 px-1 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-1 text-gray-400 hover:text-white hover:bg-white/5 transition';
+        });
+        btn.className = 'tab-btn active py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 bg-gold-500 text-obsidian-950 transition';
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`panel-${target}`).classList.remove('hidden');
+      });
+    });
+
+    // Inspector Drawer Collapse Toggle
+    let drawerOpen = true;
+    document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
+      drawerOpen = !drawerOpen;
+      const drawer = document.getElementById('inspector-drawer');
+      drawer.style.transform = drawerOpen ? 'translateX(0)' : 'translateX(calc(100% + 24px))';
+    });
+
+    // Gizmo Mode Buttons & Keyboard Shortcuts
+    function setGizmoMode(mode) {
+      state.gizmoMode = mode;
+      transformControls.setMode(mode);
+      document.querySelectorAll('.gizmo-btn').forEach(btn => {
+        if (btn.dataset.gizmoMode === mode) {
+          btn.className = 'gizmo-btn active px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-gold-500/20 text-gold-400 border border-gold-500/40 transition';
+        } else {
+          btn.className = 'gizmo-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:bg-white/5 border border-transparent transition';
+        }
+      });
+    }
+
+    document.querySelectorAll('.gizmo-btn').forEach(btn => {
+      btn.addEventListener('click', () => setGizmoMode(btn.dataset.gizmoMode));
+    });
+
+    document.getElementById('btn-gizmo-space').addEventListener('click', (e) => {
+      state.gizmoSpace = state.gizmoSpace === 'local' ? 'world' : 'local';
+      transformControls.setSpace(state.gizmoSpace);
+      e.target.textContent = state.gizmoSpace === 'local' ? 'Local' : 'World';
+    });
+
+    document.getElementById('btn-gizmo-snap').addEventListener('click', (e) => {
+      state.gizmoSnap = !state.gizmoSnap;
+      transformControls.setTranslationSnap(state.gizmoSnap ? 0.1 : null);
+      transformControls.setRotationSnap(state.gizmoSnap ? THREE.MathUtils.degToRad(15) : null);
+      transformControls.setScaleSnap(state.gizmoSnap ? 0.1 : null);
+      e.target.textContent = state.gizmoSnap ? 'Snap: On' : 'Snap: Off';
+      e.target.classList.toggle('text-gold-400', state.gizmoSnap);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      const key = e.key.toLowerCase();
+      if (key === 'w') setGizmoMode('translate');
+      if (key === 'e') setGizmoMode('rotate');
+      if (key === 'r') setGizmoMode('scale');
+      if (key === 'q') document.getElementById('btn-gizmo-space').click();
+      if (key === 's') document.getElementById('btn-gizmo-snap').click();
+      if (key === 'delete' || key === 'backspace') {
+        const b = getSelectedBook();
+        if (b) deleteBook(b.id);
+      }
+    });
+
+    // Add / Duplicate / Delete / Drop Floor Buttons
+    document.getElementById('btn-add-book').addEventListener('click', () => createBook());
+    document.getElementById('btn-top-add-book').addEventListener('click', () => createBook());
+    document.getElementById('btn-duplicate-book').addEventListener('click', duplicateSelectedBook);
+    document.getElementById('btn-delete-book').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (b) deleteBook(b.id);
+    });
+    document.getElementById('btn-drop-floor').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (b) {
+        dropBookToFloor(b);
+        showToast('Placed cleanly on floor');
+      }
+    });
+
+    // Pose Presets
+    document.querySelectorAll('.pose-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyPosePreset(btn.dataset.pose);
+        showToast(`Applied "${btn.textContent}" layout`);
+      });
+    });
+
+    // Numeric Position & Rotation Inputs
+    ['x', 'y', 'z'].forEach(axis => {
+      document.getElementById(`input-pos-${axis}`).addEventListener('input', (e) => {
+        const book = getSelectedBook();
+        if (!book) return;
+        const val = parseFloat(e.target.value) || 0;
+        book.position[axis] = val;
+        book.group.position[axis] = val * SCALE_UNIT;
+        resolveBookCollisions(book.id);
+        syncBookTransformFromMesh(book);
+        updateTransformInputsUI(book);
+      });
+
+      document.getElementById(`input-rot-${axis}`).addEventListener('input', (e) => {
+        const book = getSelectedBook();
+        if (!book) return;
+        const val = parseFloat(e.target.value) || 0;
+        book.rotation[axis] = val;
+        book.group.rotation[axis] = THREE.MathUtils.degToRad(val);
+        resolveBookCollisions(book.id);
+        syncBookTransformFromMesh(book);
+        updateTransformInputsUI(book);
+      });
+    });
+
+    // Collision, Floor Stop & Shadows Toggles
+    function syncPhysicsAndShadowUI() {
+      const topCol = document.getElementById('btn-top-collision');
+      const sideCol = document.getElementById('toggle-book-collision');
+      sideCol.checked = state.bookCollision;
+      topCol.textContent = `Collision: ${state.bookCollision ? 'On' : 'Off'}`;
+      topCol.className = state.bookCollision
+        ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-gold-500/15 text-gold-400 border border-gold-500/35 transition'
+        : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 transition';
+
+      const topFloor = document.getElementById('btn-top-floor-stop');
+      const sideFloor = document.getElementById('toggle-floor-stop');
+      sideFloor.checked = state.floorCollision;
+      topFloor.textContent = `Floor: ${state.floorCollision ? 'On' : 'Off'}`;
+      topFloor.className = state.floorCollision
+        ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-gold-500/15 text-gold-400 border border-gold-500/35 hidden xl:inline-flex transition'
+        : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hidden xl:inline-flex transition';
+
+      const topShad = document.getElementById('btn-top-shadows');
+      const sideShad = document.getElementById('toggle-shadows');
+      sideShad.checked = state.shadowsEnabled;
+      topShad.textContent = `Shadows: ${state.shadowsEnabled ? 'On' : 'Off'}`;
+      topShad.className = state.shadowsEnabled
+        ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-gold-500/15 text-gold-400 border border-gold-500/35 transition'
+        : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 transition';
+    }
+
+    function setShadowsEnabled(enabled) {
+      state.shadowsEnabled = enabled;
+      renderer.shadowMap.enabled = enabled;
+      keyLight.castShadow = enabled;
+      studioFloor.receiveShadow = enabled;
+
+      scene.traverse((obj) => {
+        if (obj.isMesh && !obj.userData.isHelper) {
+          obj.castShadow = enabled;
+          obj.receiveShadow = enabled;
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach(m => { m.needsUpdate = true; });
+          } else if (obj.material) {
+            obj.material.needsUpdate = true;
+          }
+        }
+      });
+
+      syncPhysicsAndShadowUI();
+      showToast(`Shadows ${enabled ? 'enabled' : 'disabled'}`);
+    }
+
+    document.getElementById('btn-top-collision').addEventListener('click', () => {
+      state.bookCollision = !state.bookCollision;
+      syncPhysicsAndShadowUI();
+      showToast(`Book Collision ${state.bookCollision ? 'ON' : 'OFF'}`);
+    });
+    document.getElementById('toggle-book-collision').addEventListener('change', (e) => {
+      state.bookCollision = e.target.checked;
+      syncPhysicsAndShadowUI();
+      showToast(`Book Collision ${state.bookCollision ? 'ON' : 'OFF'}`);
+    });
+
+    document.getElementById('btn-top-floor-stop').addEventListener('click', () => {
+      state.floorCollision = !state.floorCollision;
+      syncPhysicsAndShadowUI();
+      showToast(`Floor Stop ${state.floorCollision ? 'ON' : 'OFF'}`);
+    });
+    document.getElementById('toggle-floor-stop').addEventListener('change', (e) => {
+      state.floorCollision = e.target.checked;
+      syncPhysicsAndShadowUI();
+      showToast(`Floor Stop ${state.floorCollision ? 'ON' : 'OFF'}`);
+    });
+
+    document.getElementById('btn-resolve-overlaps').addEventListener('click', () => {
+      resolveAllOverlaps();
+      showToast('Resolved overlapping books');
+    });
+
+    document.getElementById('btn-top-shadows').addEventListener('click', () => {
+      setShadowsEnabled(!state.shadowsEnabled);
+    });
+    document.getElementById('toggle-shadows').addEventListener('change', (e) => {
+      setShadowsEnabled(e.target.checked);
+    });
+
+    // Robust Shadow Controls: Resolution, Intensity, Softness, Bias
+    document.getElementById('select-shadow-res').addEventListener('change', (e) => {
+      const size = parseInt(e.target.value, 10);
+      keyLight.shadow.mapSize.width = size;
+      keyLight.shadow.mapSize.height = size;
+      if (keyLight.shadow.map) {
+        keyLight.shadow.map.dispose();
+        keyLight.shadow.map = null;
+      }
+      showToast(`Shadow resolution: ${size}×${size}`);
+    });
+
+    document.getElementById('slider-shadow-int').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      keyLight.shadow.intensity = val;
+      document.getElementById('val-shadow-int').textContent = val.toFixed(2);
+    });
+
+    document.getElementById('slider-shadow-soft').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      keyLight.shadow.radius = val;
+      document.getElementById('val-shadow-soft').textContent = val.toFixed(1);
+    });
+
+    document.getElementById('slider-shadow-bias').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      keyLight.shadow.bias = val * 0.001;
+      document.getElementById('val-shadow-bias').textContent = val.toFixed(2);
+    });
+
+    document.getElementById('btn-reset-pos').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (!b) return;
+      b.position = { x: 0, y: b.height / 2, z: 0 };
+      b.group.position.set(0, (b.height / 2) * SCALE_UNIT, 0);
+      resolveBookCollisions(b.id);
+      syncBookTransformFromMesh(b);
+      updateTransformInputsUI(b);
+    });
+
+    document.getElementById('btn-reset-rot').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (!b) return;
+      b.rotation = { x: 0, y: 0, z: 0 };
+      b.group.rotation.set(0, 0, 0);
+      resolveBookCollisions(b.id);
+      syncBookTransformFromMesh(b);
+      updateTransformInputsUI(b);
+    });
+
+    document.getElementById('btn-pose-upright').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (!b) return;
+      b.rotation = { x: 0, y: 0, z: 0 };
+      b.group.rotation.set(0, 0, 0);
+      dropBookToFloor(b);
+    });
+
+    document.getElementById('btn-pose-flat').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (!b) return;
+      b.rotation = { x: -90, y: 0, z: 0 };
+      b.group.rotation.set(THREE.MathUtils.degToRad(-90), 0, 0);
+      dropBookToFloor(b);
+    });
+
+    // Dimensions & Binding Controls
+    document.getElementById('select-book-format').addEventListener('change', (e) => {
+      const book = getSelectedBook();
+      if (!book) return;
+      const presets = {
+        novel: { w: 15.2, h: 22.8, t: 2.6 },
+        hardcover: { w: 20.3, h: 25.4, t: 3.2 },
+        square: { w: 21.5, h: 21.5, t: 2.2 },
+        pocket: { w: 10.8, h: 17.8, t: 2.0 },
+      };
+      const p = presets[e.target.value];
+      if (!p) return;
+      book.width = p.w;
+      book.height = p.h;
+      book.thickness = p.t;
+      buildBookMesh(book);
+      resolveBookCollisions(book.id);
+      syncBookTransformFromMesh(book);
+      syncInspectorToBook(book);
+      renderBookOutliner();
+    });
+
+    ['w', 'h', 't'].forEach(dim => {
+      document.getElementById(`slider-dim-${dim}`).addEventListener('input', (e) => {
+        const book = getSelectedBook();
+        if (!book) return;
+        const val = parseFloat(e.target.value);
+        if (dim === 'w') book.width = val;
+        if (dim === 'h') book.height = val;
+        if (dim === 't') book.thickness = val;
+        document.getElementById(`val-dim-${dim}`).textContent = `${val.toFixed(1)} cm`;
+        document.getElementById('select-book-format').value = 'custom';
+        buildBookMesh(book);
+        resolveBookCollisions(book.id);
+        syncBookTransformFromMesh(book);
+        renderBookOutliner();
+      });
+    });
+
+    document.getElementById('btn-bind-hardcover').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (!b) return;
+      b.binding = 'hardcover';
+      buildBookMesh(b);
+      syncInspectorToBook(b);
+    });
+
+    document.getElementById('btn-bind-paperback').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (!b) return;
+      b.binding = 'paperback';
+      buildBookMesh(b);
+      syncInspectorToBook(b);
+    });
+
+    // 3D Viewport Click-to-Select Raycasting
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist > 5 || transformControls.dragging) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const bookGroups = state.books.map(b => b.group).filter(Boolean);
+      const hits = raycaster.intersectObjects(bookGroups, true);
+      const validHit = hits.find(h => !h.object.userData.isHelper);
+      if (validHit) {
+        let obj = validHit.object;
+        while (obj && !obj.userData.bookId) {
+          obj = obj.parent;
+        }
+        if (obj && obj.userData.bookId) {
+          selectBook(obj.userData.bookId);
+        }
+      }
+    });
+
+    function updateBookCounterUI() {
+      const countText = `Books: ${state.books.length} / ${MAX_BOOKS}`;
+      document.getElementById('book-counter-badge').textContent = countText;
+      document.getElementById('outliner-count').textContent = `${state.books.length} / ${MAX_BOOKS}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const toastContainer = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderClass = type === 'warn' ? 'border-amber-500/60 text-amber-300' : 'border-gold-500/40 text-gray-100';
+      el.className = `studio-glass px-4 py-2 rounded-2xl text-xs font-medium border ${borderClass} shadow-xl transition-opacity duration-300`;
+      el.textContent = message;
+      toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2200);
+    }
+
+    // Cover Uploads (Front, Spine, Back)
+    function bindCoverUploader(zone) {
+      const previewEl = document.getElementById(`preview-${zone}`);
+      const fileInput = document.getElementById(`file-${zone}`);
+      const clearBtn = document.getElementById(`btn-clear-${zone}`);
+
+      previewEl.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        const book = getSelectedBook();
+        if (!file || !book) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const dataUrl = ev.target.result;
+          book[`${zone}Url`] = dataUrl;
+
+          const tempImg = new Image();
+          tempImg.onload = () => {
+            const sampled = sampleDominantEdgeColor(tempImg);
+            if (sampled && (zone === 'front' || !book.frontUrl)) {
+              book.baseColor = sampled;
+            }
+            buildBookMesh(book);
+            syncInspectorToBook(book);
+            renderBookOutliner();
+            showToast(`Updated ${zone} cover on ${book.name}`);
+          };
+          tempImg.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+        fileInput.value = '';
+      });
+
+      clearBtn.addEventListener('click', () => {
+        const book = getSelectedBook();
+        if (!book) return;
+        book[`${zone}Url`] = null;
+        buildBookMesh(book);
+        syncInspectorToBook(book);
+        showToast(`Cleared ${zone} artwork`);
+      });
+    }
+    bindCoverUploader('front');
+    bindCoverUploader('spine');
+    bindCoverUploader('back');
+
+    // Base & Page Colors
+    document.getElementById('input-base-color').addEventListener('input', (e) => {
+      const book = getSelectedBook();
+      if (!book) return;
+      book.baseColor = e.target.value;
+      document.getElementById('hex-base-color').textContent = e.target.value;
+      buildBookMesh(book);
+      renderBookOutliner();
+    });
+
+    document.getElementById('input-page-color').addEventListener('input', (e) => {
+      const book = getSelectedBook();
+      if (!book) return;
+      book.pageColor = e.target.value;
+      document.getElementById('hex-page-color').textContent = e.target.value;
+      buildBookMesh(book);
+    });
+
+    // Built-in Sample Covers
+    document.querySelectorAll('.sample-cover-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const book = getSelectedBook();
+        if (!book) return;
+        const idx = state.books.indexOf(book) + 1;
+        const sample = generateSampleCoverSet(btn.dataset.sample, idx);
+        book.baseColor = sample.baseColor;
+        book.frontUrl = sample.frontUrl;
+        book.spineUrl = sample.spineUrl;
+        book.backUrl = sample.backUrl;
+        buildBookMesh(book);
+        syncInspectorToBook(book);
+        renderBookOutliner();
+        showToast(`Applied "${btn.textContent}" cover set`);
+      });
+    });
+
+    // Apply Covers to All Books
+    document.getElementById('btn-apply-covers-all').addEventListener('click', () => {
+      const src = getSelectedBook();
+      if (!src) return;
+      state.books.forEach(b => {
+        b.baseColor = src.baseColor;
+        b.pageColor = src.pageColor;
+        b.frontUrl = src.frontUrl;
+        b.spineUrl = src.spineUrl;
+        b.backUrl = src.backUrl;
+        buildBookMesh(b);
+      });
+      renderBookOutliner();
+      showToast('Applied cover set to all books');
+    });
+
+    // Material Surface Finish Presets & Roughness Sliders
+    document.querySelectorAll('.finish-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const book = getSelectedBook();
+        if (!book) return;
+        const presets = {
+          matte: { roughness: 0.85, clearcoat: 0.02, clearcoatRoughness: 0.6, bumpStrength: 0.12 },
+          satin: { roughness: 0.45, clearcoat: 0.22, clearcoatRoughness: 0.28, bumpStrength: 0.08 },
+          gloss: { roughness: 0.12, clearcoat: 0.92, clearcoatRoughness: 0.08, bumpStrength: 0.02 },
+          linen: { roughness: 0.88, clearcoat: 0.0, clearcoatRoughness: 0.8, bumpStrength: 0.75 },
+        };
+        const p = presets[btn.dataset.finish];
+        if (!p) return;
+        book.material = { finish: btn.dataset.finish, ...p };
+        buildBookMesh(book);
+        syncInspectorToBook(book);
+        showToast(`Finish: ${btn.querySelector('span').textContent}`);
+      });
+    });
+
+    const matSliderMap = [
+      { id: 'slider-mat-roughness', valId: 'val-mat-roughness', prop: 'roughness' },
+      { id: 'slider-mat-clearcoat', valId: 'val-mat-clearcoat', prop: 'clearcoat' },
+      { id: 'slider-mat-cc-rough', valId: 'val-mat-cc-rough', prop: 'clearcoatRoughness' },
+      { id: 'slider-mat-bump', valId: 'val-mat-bump', prop: 'bumpStrength' },
+    ];
+
+    matSliderMap.forEach(({ id, valId, prop }) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        const book = getSelectedBook();
+        if (!book) return;
+        const val = parseFloat(e.target.value);
+        book.material[prop] = val;
+        document.getElementById(valId).textContent = val.toFixed(2);
+        buildBookMesh(book);
+      });
+    });
+
+    document.getElementById('btn-apply-mat-all').addEventListener('click', () => {
+      const src = getSelectedBook();
+      if (!src) return;
+      state.books.forEach(b => {
+        b.material = { ...src.material };
+        buildBookMesh(b);
+      });
+      showToast('Applied surface finish to all books');
+    });
+
+    // =========================================================================
+    // 7. ROBUST STUDIO LIGHTING, SHADOWS & ENVIRONMENT CONTROLS
+    // =========================================================================
+    document.getElementById('toggle-light-helpers').addEventListener('change', (e) => {
+      state.showLightHelpers = e.target.checked;
+      keyLightHelper.visible = state.showLightHelpers;
+      fillLightHelper.visible = state.showLightHelpers;
+      rimLightHelper.visible = state.showLightHelpers;
+    });
+
+    // Key Light
+    document.getElementById('slider-key-int').addEventListener('input', (e) => {
+      keyLight.intensity = parseFloat(e.target.value);
+      document.getElementById('val-key-int').textContent = keyLight.intensity.toFixed(1);
+    });
+    document.getElementById('input-key-color').addEventListener('input', (e) => {
+      keyLight.color.set(e.target.value);
+    });
+    document.getElementById('slider-key-az').addEventListener('input', (e) => {
+      document.getElementById('val-key-az').textContent = `${e.target.value}°`;
+      updateAllLightPositions();
+    });
+    document.getElementById('slider-key-el').addEventListener('input', (e) => {
+      document.getElementById('val-key-el').textContent = `${e.target.value}°`;
+      updateAllLightPositions();
+    });
+
+    // Fill Light
+    document.getElementById('slider-fill-int').addEventListener('input', (e) => {
+      fillLight.intensity = parseFloat(e.target.value);
+      document.getElementById('val-fill-int').textContent = fillLight.intensity.toFixed(2);
+    });
+    document.getElementById('input-fill-color').addEventListener('input', (e) => {
+      fillLight.color.set(e.target.value);
+    });
+    document.getElementById('slider-fill-az').addEventListener('input', (e) => {
+      document.getElementById('val-fill-az').textContent = `${e.target.value}°`;
+      updateAllLightPositions();
+    });
+    document.getElementById('slider-fill-el').addEventListener('input', (e) => {
+      document.getElementById('val-fill-el').textContent = `${e.target.value}°`;
+      updateAllLightPositions();
+    });
+
+    // Rim Light
+    document.getElementById('slider-rim-int').addEventListener('input', (e) => {
+      rimLight.intensity = parseFloat(e.target.value);
+      document.getElementById('val-rim-int').textContent = rimLight.intensity.toFixed(1);
+    });
+    document.getElementById('input-rim-color').addEventListener('input', (e) => {
+      rimLight.color.set(e.target.value);
+    });
+    document.getElementById('slider-rim-az').addEventListener('input', (e) => {
+      document.getElementById('val-rim-az').textContent = `${e.target.value}°`;
+      updateAllLightPositions();
+    });
+    document.getElementById('slider-rim-el').addEventListener('input', (e) => {
+      document.getElementById('val-rim-el').textContent = `${e.target.value}°`;
+      updateAllLightPositions();
+    });
+
+    // Global Ambient, Environment IBL & Exposure
+    document.getElementById('slider-amb-int').addEventListener('input', (e) => {
+      ambientLight.intensity = parseFloat(e.target.value);
+      document.getElementById('val-amb-int').textContent = ambientLight.intensity.toFixed(2);
+    });
+    document.getElementById('slider-env-int').addEventListener('input', (e) => {
+      scene.environmentIntensity = parseFloat(e.target.value);
+      document.getElementById('val-env-int').textContent = scene.environmentIntensity.toFixed(2);
+    });
+    document.getElementById('slider-exposure').addEventListener('input', (e) => {
+      renderer.toneMappingExposure = parseFloat(e.target.value);
+      document.getElementById('val-exposure').textContent = renderer.toneMappingExposure.toFixed(2);
+    });
+
+    // Lighting Rig Presets
+    function syncLightSlidersToValues(cfg) {
+      keyLight.intensity = cfg.keyInt;
+      keyLight.color.set(cfg.keyCol);
+      document.getElementById('slider-key-int').value = cfg.keyInt;
+      document.getElementById('val-key-int').textContent = cfg.keyInt.toFixed(1);
+      document.getElementById('input-key-color').value = cfg.keyCol;
+      document.getElementById('slider-key-az').value = cfg.keyAz;
+      document.getElementById('val-key-az').textContent = `${cfg.keyAz}°`;
+      document.getElementById('slider-key-el').value = cfg.keyEl;
+      document.getElementById('val-key-el').textContent = `${cfg.keyEl}°`;
+
+      fillLight.intensity = cfg.fillInt;
+      fillLight.color.set(cfg.fillCol);
+      document.getElementById('slider-fill-int').value = cfg.fillInt;
+      document.getElementById('val-fill-int').textContent = cfg.fillInt.toFixed(2);
+      document.getElementById('input-fill-color').value = cfg.fillCol;
+      document.getElementById('slider-fill-az').value = cfg.fillAz;
+      document.getElementById('val-fill-az').textContent = `${cfg.fillAz}°`;
+      document.getElementById('slider-fill-el').value = cfg.fillEl;
+      document.getElementById('val-fill-el').textContent = `${cfg.fillEl}°`;
+
+      rimLight.intensity = cfg.rimInt;
+      rimLight.color.set(cfg.rimCol);
+      document.getElementById('slider-rim-int').value = cfg.rimInt;
+      document.getElementById('val-rim-int').textContent = cfg.rimInt.toFixed(1);
+      document.getElementById('input-rim-color').value = cfg.rimCol;
+      document.getElementById('slider-rim-az').value = cfg.rimAz;
+      document.getElementById('val-rim-az').textContent = `${cfg.rimAz}°`;
+      document.getElementById('slider-rim-el').value = cfg.rimEl;
+      document.getElementById('val-rim-el').textContent = `${cfg.rimEl}°`;
+
+      ambientLight.intensity = cfg.ambInt;
+      document.getElementById('slider-amb-int').value = cfg.ambInt;
+      document.getElementById('val-amb-int').textContent = cfg.ambInt.toFixed(2);
+
+      scene.environmentIntensity = cfg.envInt;
+      document.getElementById('slider-env-int').value = cfg.envInt;
+      document.getElementById('val-env-int').textContent = cfg.envInt.toFixed(2);
+
+      updateAllLightPositions();
+    }
+
+    document.querySelectorAll('.light-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.lightPreset;
+        if (p === 'studio') {
+          syncLightSlidersToValues({
+            keyInt: 2.4, keyCol: '#fff8ee', keyAz: 42, keyEl: 54,
+            fillInt: 0.85, fillCol: '#dbeafe', fillAz: -56, fillEl: 27,
+            rimInt: 1.3, rimCol: '#fef08a', rimAz: -162, rimEl: 42,
+            ambInt: 0.55, envInt: 0.45
+          });
+        } else if (p === 'dramatic') {
+          syncLightSlidersToValues({
+            keyInt: 3.8, keyCol: '#ffffff', keyAz: 58, keyEl: 45,
+            fillInt: 0.15, fillCol: '#93c5fd', fillAz: -75, fillEl: 15,
+            rimInt: 2.5, rimCol: '#fde047', rimAz: -155, rimEl: 35,
+            ambInt: 0.18, envInt: 0.2
+          });
+        } else if (p === 'golden') {
+          syncLightSlidersToValues({
+            keyInt: 3.0, keyCol: '#ffcf87', keyAz: 65, keyEl: 28,
+            fillInt: 0.65, fillCol: '#e0e7ff', fillAz: -60, fillEl: 32,
+            rimInt: 1.8, rimCol: '#fb923c', rimAz: -140, rimEl: 24,
+            ambInt: 0.45, envInt: 0.4
+          });
+        } else if (p === 'rimdrama') {
+          syncLightSlidersToValues({
+            keyInt: 1.2, keyCol: '#e2e8f0', keyAz: 25, keyEl: 60,
+            fillInt: 0.35, fillCol: '#60a5fa', fillAz: -80, fillEl: 10,
+            rimInt: 4.2, rimCol: '#facc15', rimAz: 170, rimEl: 28,
+            ambInt: 0.25, envInt: 0.3
+          });
+        } else if (p === 'underlit') {
+          syncLightSlidersToValues({
+            keyInt: 2.8, keyCol: '#fff7ed', keyAz: 30, keyEl: -32,
+            fillInt: 0.9, fillCol: '#bae6fd', fillAz: -45, fillEl: 48,
+            rimInt: 1.9, rimCol: '#fde68a', rimAz: 165, rimEl: -20,
+            ambInt: 0.5, envInt: 0.45
+          });
+        }
+        showToast(`Lighting: ${btn.textContent}`);
+      });
+    });
+
+    // Background & Floor Controls (Synced between Studio & Camera tabs)
+    function updateBackdrop() {
+      if (state.transparentBg) {
+        scene.background = null;
+        document.body.classList.add('checker-bg');
+      } else {
+        scene.background = new THREE.Color(state.backgroundColor);
+        document.body.classList.remove('checker-bg');
+      }
+      const visible = state.showFloor && !state.transparentBg;
+      studioFloor.visible = visible;
+      gridHelper.visible = visible;
+      document.getElementById('toggle-floor').checked = state.showFloor;
+      document.getElementById('toggle-floor-cam-mirror').checked = state.showFloor;
+    }
+
+    document.getElementById('input-bg-color').addEventListener('input', (e) => {
+      state.backgroundColor = e.target.value;
+      updateBackdrop();
+    });
+
+    document.querySelectorAll('.bg-swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        state.backgroundColor = sw.dataset.bg;
+        document.getElementById('input-bg-color').value = state.backgroundColor;
+        updateBackdrop();
+      });
+    });
+
+    document.getElementById('toggle-transparent-bg').addEventListener('change', (e) => {
+      state.transparentBg = e.target.checked;
+      updateBackdrop();
+    });
+
+    document.getElementById('toggle-floor').addEventListener('change', (e) => {
+      state.showFloor = e.target.checked;
+      updateBackdrop();
+    });
+
+    document.getElementById('toggle-floor-cam-mirror').addEventListener('change', (e) => {
+      state.showFloor = e.target.checked;
+      updateBackdrop();
+    });
+
+    document.getElementById('input-floor-color').addEventListener('input', (e) => {
+      state.floorColor = e.target.value;
+      floorMat.color.set(state.floorColor);
+    });
+
+    // Camera Presets & FOV Controls
+    function setCameraView(pos, target) {
+      camera.position.set(...pos);
+      orbitControls.target.set(...target);
+      orbitControls.update();
+      syncCameraInputsUI();
+    }
+
+    document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.cam;
+        if (preset === 'hero34') setCameraView([2.4, 2.1, 3.6], [0, 1.1, 0]);
+        if (preset === 'front') setCameraView([0, 1.3, 4.2], [0, 1.1, 0]);
+        if (preset === 'flatlay') setCameraView([0, 5.2, 0.01], [0, 0, 0]);
+        if (preset === 'lowhero') setCameraView([-2.1, 0.35, 3.2], [0, 1.25, 0]);
+        if (preset === 'wormseye') {
+          state.showFloor = false;
+          updateBackdrop();
+          setCameraView([1.5, -1.35, 2.9], [0, 1.2, 0]);
+          showToast("Worm's-eye angle (floor hidden)");
+        }
+        if (preset === 'spine') setCameraView([-2.8, 1.4, 1.8], [0, 1.1, 0]);
+      });
+    });
+
+    document.getElementById('btn-focus-selected').addEventListener('click', () => {
+      const b = getSelectedBook();
+      if (!b || !b.group) return;
+      const p = b.group.position;
+      orbitControls.target.copy(p);
+      camera.position.set(p.x + 1.6, p.y + 0.9, p.z + 2.6);
+      orbitControls.update();
+      syncCameraInputsUI();
+    });
+
+    function updateFov(fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      const approxMm = Math.round(43.26 / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)));
+      document.getElementById('slider-cam-fov').value = fov;
+      document.getElementById('val-cam-fov').textContent = `${fov}° (~${approxMm}mm)`;
+    }
+
+    document.getElementById('slider-cam-fov').addEventListener('input', (e) => {
+      updateFov(parseInt(e.target.value, 10));
+    });
+
+    document.querySelectorAll('.fov-chip').forEach(chip => {
+      chip.addEventListener('click', () => updateFov(parseInt(chip.dataset.fov, 10)));
+    });
+
+    function syncCameraInputsUI() {
+      document.getElementById('input-cam-x').value = camera.position.x.toFixed(2);
+      document.getElementById('input-cam-y').value = camera.position.y.toFixed(2);
+      document.getElementById('input-cam-z').value = camera.position.z.toFixed(2);
+    }
+    orbitControls.addEventListener('change', syncCameraInputsUI);
+
+    ['x', 'y', 'z'].forEach(axis => {
+      document.getElementById(`input-cam-${axis}`).addEventListener('input', (e) => {
+        camera.position[axis] = parseFloat(e.target.value) || 0;
+        orbitControls.update();
+      });
+    });
+
+    // =========================================================================
+    // 8. CLEAN PNG SCREENSHOT EXPORT (HIDES GIZMOS & LIGHT HELPERS)
+    // =========================================================================
+    const exportModal = document.getElementById('export-modal');
+
+    document.getElementById('btn-open-export').addEventListener('click', () => {
+      exportModal.classList.remove('hidden');
+      exportModal.classList.add('flex');
+    });
+
+    document.getElementById('btn-close-export').addEventListener('click', () => {
+      exportModal.classList.add('hidden');
+      exportModal.classList.remove('flex');
+    });
+
+    document.querySelectorAll('.export-scale-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.exportScale = parseInt(btn.dataset.scale, 10);
+        document.querySelectorAll('.export-scale-btn').forEach(b => {
+          b.className = 'export-scale-btn py-2 rounded-xl text-xs font-semibold bg-obsidian-800 text-gray-300 border border-white/10';
+        });
+        btn.className = 'export-scale-btn active py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian-950 border border-gold-400';
+      });
+    });
+
+    document.getElementById('btn-confirm-export').addEventListener('click', () => {
+      const wantTransparent = document.getElementById('export-transparent').checked;
+      const gizmoHelper = transformControls.getHelper();
+
+      const prevGizmoVis = gizmoHelper.visible;
+      const prevFloorVis = studioFloor.visible;
+      const prevGridVis = gridHelper.visible;
+      const prevLightHelpersVis = state.showLightHelpers;
+      const prevBg = scene.background;
+      const prevPixelRatio = renderer.getPixelRatio();
+
+      gizmoHelper.visible = false;
+      gridHelper.visible = false;
+      keyLightHelper.visible = false;
+      fillLightHelper.visible = false;
+      rimLightHelper.visible = false;
+      state.books.forEach(b => {
+        if (b.collisionHelper) b.collisionHelper.visible = false;
+      });
+      if (wantTransparent) {
+        scene.background = null;
+        studioFloor.visible = false;
+      }
+
+      renderer.setPixelRatio(state.exportScale);
+      renderer.render(scene, camera);
+
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+
+      gizmoHelper.visible = prevGizmoVis;
+      studioFloor.visible = prevFloorVis;
+      gridHelper.visible = prevGridVis;
+      keyLightHelper.visible = prevLightHelpersVis;
+      fillLightHelper.visible = prevLightHelpersVis;
+      rimLightHelper.visible = prevLightHelpersVis;
+      scene.background = prevBg;
+      renderer.setPixelRatio(prevPixelRatio);
+      renderer.render(scene, camera);
+
+      const link = document.createElement('a');
+      link.download = `mockupea-3d-${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+
+      exportModal.classList.add('hidden');
+      exportModal.classList.remove('flex');
+      showToast('Rendered PNG downloaded!');
+    });
+
+    // =========================================================================
+    // 9. RESIZE & MAIN ANIMATION LOOP
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      for (const b of state.books) {
+        if (b.collisionHelper && b.collisionGlow > 0) {
+          b.collisionGlow = Math.max(0, b.collisionGlow - 0.035);
+          b.collisionHelper.material.opacity = b.collisionGlow;
+          if (b.collisionGlow <= 0.01) {
+            b.collisionHelper.visible = false;
+          }
+        }
+      }
+
+      orbitControls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      syncPhysicsAndShadowUI();
+      applyPosePreset('leaning');
+      syncCameraInputsUI();
+      animate();
+    };
+  </script>
+</body>
+</html>
